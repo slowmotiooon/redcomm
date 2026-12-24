@@ -1,0 +1,286 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AICoachDrawer } from './components/AICoachDrawer';
+import { DocViewerModal } from './components/DocViewerModal';
+import { Header, type AppView } from './components/Header';
+import { FALLBACK_DOCS } from './data/docsFallback';
+import { FALLBACK_MISSIONS } from './data/missions';
+import { radioAudioEngine } from './engines/audioEngine';
+import { Archive } from './pages/Archive';
+import { Home } from './pages/Home';
+import { Simulator } from './pages/Simulator';
+import { fetchDocById, fetchDocs, fetchMissions } from './services/api';
+import type {
+  DiagnoseResponse,
+  Difficulty,
+  HistoricalDoc,
+  MissionConfig,
+  TelemetryPayload,
+} from './types';
+
+const STORAGE_COMPLETED_KEY = 'redcomm_completed_missions_v1';
+const STORAGE_UNLOCKED_DOCS_KEY = 'redcomm_unlocked_docs_v1';
+
+function readStoredIds(key: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function App() {
+  const [view, setView] = useState<AppView>('home');
+  const [missions, setMissions] = useState<MissionConfig[]>(FALLBACK_MISSIONS);
+  const [docs, setDocs] = useState<HistoricalDoc[]>(FALLBACK_DOCS);
+  const [activeMissionId, setActiveMissionId] = useState<string | null>(
+    FALLBACK_MISSIONS[0]?.id ?? null,
+  );
+  const [freePracticeText, setFreePracticeText] = useState('RED ARMY');
+  const [difficulty, setDifficulty] = useState<Difficulty>('immersive');
+  const [poweredOn, setPoweredOn] = useState(false);
+
+  const [completedMissions, setCompletedMissions] = useState<string[]>(() =>
+    readStoredIds(STORAGE_COMPLETED_KEY),
+  );
+  const [unlockedDocIds, setUnlockedDocIds] = useState<string[]>(() =>
+    readStoredIds(STORAGE_UNLOCKED_DOCS_KEY),
+  );
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'coach' | 'historian'>('historian');
+  const [latestDiagnosis, setLatestDiagnosis] = useState<DiagnoseResponse | null>(null);
+  const [latestTelemetry, setLatestTelemetry] = useState<TelemetryPayload | null>(null);
+  const [hasUnreadDiagnosis, setHasUnreadDiagnosis] = useState(false);
+
+  const [modalDoc, setModalDoc] = useState<HistoricalDoc | null>(null);
+  const [highlightedDocId, setHighlightedDocId] = useState<string | null>(null);
+
+  // Hydrate missions & docs from backend (silently falls back to offline curated data)
+  useEffect(() => {
+    let active = true;
+    void fetchMissions().then((list) => {
+      if (active && list.length > 0) setMissions(list);
+    });
+    void fetchDocs().then((list) => {
+      if (active && list.length > 0) setDocs(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist progress to localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(completedMissions));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [completedMissions]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_UNLOCKED_DOCS_KEY, JSON.stringify(unlockedDocIds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [unlockedDocIds]);
+
+  const activeMission = useMemo(
+    () =>
+      activeMissionId
+        ? missions.find((m) => m.id === activeMissionId) ?? null
+        : null,
+    [missions, activeMissionId],
+  );
+
+  const handlePowerOn = useCallback(async (muted: boolean) => {
+    radioAudioEngine.init();
+    if (muted) {
+      radioAudioEngine.setVolume(0.05);
+    }
+    await radioAudioEngine.powerOn();
+    setPoweredOn(true);
+    // Subtle crisp power-on beep
+    if (!muted) {
+      void radioAudioEngine.playMorseSequence('R', 55).promise;
+    }
+  }, []);
+
+  const handleTogglePower = useCallback(() => {
+    if (poweredOn) {
+      radioAudioEngine.powerOff();
+      setPoweredOn(false);
+    } else {
+      void handlePowerOn(false);
+    }
+  }, [handlePowerOn, poweredOn]);
+
+  const handleStartMission = useCallback((missionId: string) => {
+    setActiveMissionId(missionId);
+    setView('simulator');
+  }, []);
+
+  const handleStartFreePractice = useCallback(() => {
+    setActiveMissionId(null);
+    setView('simulator');
+  }, []);
+
+  const handleMissionVictory = useCallback((mission: MissionConfig) => {
+    setCompletedMissions((prev) =>
+      prev.includes(mission.id) ? prev : [...prev, mission.id],
+    );
+    setUnlockedDocIds((prev) => {
+      const next = new Set(prev);
+      for (const id of mission.relatedDocIds) next.add(id);
+      return Array.from(next);
+    });
+  }, []);
+
+  const handleDiagnosisReady = useCallback(
+    (diagnosis: DiagnoseResponse, telemetry: TelemetryPayload) => {
+      setLatestDiagnosis(diagnosis);
+      setLatestTelemetry(telemetry);
+      setHasUnreadDiagnosis(true);
+    },
+    [],
+  );
+
+  const handleOpenDrawer = useCallback((tab: 'coach' | 'historian' = 'historian') => {
+    setDrawerTab(tab);
+    setDrawerOpen(true);
+    if (tab === 'coach') setHasUnreadDiagnosis(false);
+  }, []);
+
+  const handleLaunchDrill = useCallback((word: string) => {
+    const cleaned = word.toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim();
+    if (cleaned) {
+      setFreePracticeText(cleaned);
+    }
+    setActiveMissionId(null);
+    setDrawerOpen(false);
+    setView('simulator');
+  }, []);
+
+  const handleOpenDoc = useCallback(
+    async (docId: string) => {
+      const local = docs.find((d) => d.doc_id === docId);
+      if (local) {
+        setModalDoc(local);
+        return;
+      }
+      const fetched = await fetchDocById(docId);
+      if (fetched) {
+        setModalDoc(fetched);
+      }
+    },
+    [docs],
+  );
+
+  const handleJumpToArchive = useCallback((docId: string) => {
+    setHighlightedDocId(docId);
+    setDrawerOpen(false);
+    setView('archive');
+  }, []);
+
+  const unlockedDocCount = useMemo(
+    () => docs.filter((d) => unlockedDocIds.includes(d.doc_id)).length,
+    [docs, unlockedDocIds],
+  );
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#141b16] text-[#eae3d2]">
+      <Header
+        view={view}
+        onChangeView={setView}
+        activeMission={activeMission}
+        difficulty={difficulty}
+        onChangeDifficulty={setDifficulty}
+        poweredOn={poweredOn}
+        onTogglePower={handleTogglePower}
+        archiveCount={docs.length}
+        unlockedCount={unlockedDocCount}
+        hasUnreadDiagnosis={hasUnreadDiagnosis}
+        onOpenDrawer={handleOpenDrawer}
+      />
+
+      <main className="flex-1">
+        {view === 'home' && (
+          <Home
+            missions={missions}
+            completedMissions={completedMissions}
+            onStartMission={handleStartMission}
+            onStartFreePractice={handleStartFreePractice}
+            onOpenArchive={() => setView('archive')}
+          />
+        )}
+
+        {view === 'simulator' && (
+          <Simulator
+            missions={missions}
+            activeMissionId={activeMissionId}
+            onSelectMission={setActiveMissionId}
+            freePracticeText={freePracticeText}
+            onChangeFreePracticeText={setFreePracticeText}
+            difficulty={difficulty}
+            poweredOn={poweredOn}
+            overlayOpen={drawerOpen || modalDoc !== null}
+            onPowerOn={handlePowerOn}
+            allDocs={docs}
+            onMissionVictory={handleMissionVictory}
+            onDiagnosisReady={handleDiagnosisReady}
+            onLaunchDrill={handleLaunchDrill}
+            onOpenDoc={(docId) => void handleOpenDoc(docId)}
+            onOpenHistorian={() => handleOpenDrawer('historian')}
+            onBackHome={() => setView('home')}
+          />
+        )}
+
+        {view === 'archive' && (
+          <Archive
+            docs={docs}
+            missions={missions}
+            unlockedDocIds={unlockedDocIds}
+            highlightedDocId={highlightedDocId}
+            onClearHighlight={() => setHighlightedDocId(null)}
+            onStartMission={handleStartMission}
+          />
+        )}
+      </main>
+
+      {/* Subtle Vintage Footer */}
+      <footer className="border-t border-[#26332a] bg-[#111713] px-4 py-3 text-center text-[11px] text-[#7c8e7c]">
+        《永不消逝的电波》· 致敬 1919—1949 新民主主义革命红色通信先辈 · 本平台为党史数字仿真与 AI 沉浸式实训作品
+      </footer>
+
+      {/* AI Coach & Historian Slide-Out Drawer */}
+      <AICoachDrawer
+        open={drawerOpen}
+        tab={drawerTab}
+        onChangeTab={(tab) => {
+          setDrawerTab(tab);
+          if (tab === 'coach') setHasUnreadDiagnosis(false);
+        }}
+        onClose={() => setDrawerOpen(false)}
+        activeMission={activeMission}
+        allDocs={docs}
+        latestDiagnosis={latestDiagnosis}
+        latestTelemetry={latestTelemetry}
+        onLaunchDrill={handleLaunchDrill}
+        onOpenDoc={(docId) => void handleOpenDoc(docId)}
+      />
+
+      {/* Historical Document Citation Viewer Modal */}
+      <DocViewerModal
+        doc={modalDoc}
+        onClose={() => setModalDoc(null)}
+        onJumpToArchive={handleJumpToArchive}
+      />
+    </div>
+  );
+}
+
+export default App;

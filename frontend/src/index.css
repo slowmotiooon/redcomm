@@ -1,0 +1,327 @@
+@import "tailwindcss";
+
+@theme {
+  --color-chassis: #141B16;
+  --color-panel: #1B241E;
+  --color-recessed: #111713;
+  --color-border-brushed: #2E3D33;
+  --color-border-metal: #3F5245;
+  --color-brass: #D99B26;
+  --color-amber-glow: #F5B942;
+  --color-tape-cream: #F2E8CF;
+  --color-tape-ink: #1F241E;
+  --color-phosphor: #39FF88;
+  --color-danger: #D64545;
+  --color-text-primary: #EAE3D2;
+  --color-text-muted: #9BA898;
+
+  --font-serif-history: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-mono-radio: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  background-color: #141b16;
+  color: #eae3d2;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #141b16;
+  color: #eae3d2;
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(57, 255, 136, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 80% 10%, rgba(217, 155, 38, 0.05) 0%, transparent 40%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  overflow-x: hidden;
+}
+
+.font-history {
+  font-family: var(--font-serif-history);
+}
+
+.font-radio {
+  font-family: var(--font-mono-radio);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 复古军工机箱面板与铆钉质感 */
+.chassis-panel {
+  background: linear-gradient(180deg, #1e2821 0%, #171f19 100%);
+  border: 1px solid #2e3d33;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 10px 28px rgba(0, 0, 0, 0.42);
+  position: relative;
+}
+
+.chassis-panel-brass {
+  background: linear-gradient(180deg, #212a22 0%, #161d18 100%);
+  border: 1px solid rgba(217, 155, 38, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 185, 66, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.recessed-well {
+  background-color: #101612;
+  border: 1px solid #26332a;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+/* 角落军工螺丝/铆钉点 */
+.rivet-corner {
+  position: relative;
+}
+.rivet-corner::before,
+.rivet-corner::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #5c6e60, #232d26 70%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  z-index: 2;
+}
+.rivet-corner::before {
+  top: 8px;
+  left: 8px;
+}
+.rivet-corner::after {
+  top: 8px;
+  right: 8px;
+}
+
+/* CRT 荧光绿示波器扫描线与辉光 */
+.crt-screen {
+  background: radial-gradient(circle at 50% 45%, #0c1f13 0%, #07120b 75%, #040a06 100%);
+  border: 2px solid #2d3e33;
+  box-shadow:
+    inset 0 0 28px rgba(0, 0, 0, 0.85),
+    inset 0 0 10px rgba(57, 255, 136, 0.14),
+    0 2px 10px rgba(0, 0, 0, 0.6);
+  position: relative;
+  overflow: hidden;
+}
+
+.crt-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.22) 0px,
+    rgba(0, 0, 0, 0.22) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+}
+
+.phosphor-text {
+  color: #39ff88;
+  text-shadow: 0 0 8px rgba(57, 255, 136, 0.55);
+}
+
+.amber-text {
+  color: #f5b942;
+  text-shadow: 0 0 8px rgba(245, 185, 66, 0.4);
+}
+
+/* 复古电报纸带质感 */
+.paper-tape {
+  background-color: #f2e8cf;
+  background-image:
+    linear-gradient(to right, rgba(31, 36, 30, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31, 36, 30, 0.05) 1px, transparent 1px),
+    radial-gradient(rgba(139, 108, 66, 0.08) 1px, transparent 0);
+  background-size: 24px 24px, 24px 24px, 12px 12px;
+  color: #1f241e;
+  border-top: 2px solid #c9ba96;
+  border-bottom: 2px solid #c9ba96;
+  box-shadow:
+    inset 0 3px 10px rgba(68, 52, 26, 0.18),
+    inset 0 -3px 10px rgba(68, 52, 26, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.tape-sprocket-row {
+  background-image: radial-gradient(circle, #18201a 3.2px, transparent 3.7px);
+  background-size: 20px 12px;
+  background-position: center;
+  opacity: 0.72;
+}
+
+/* 复古金属黄铜按钮与电键 */
+.brass-button {
+  background: linear-gradient(180deg, #e7ae3e 0%, #c68618 100%);
+  color: #17140d;
+  border: 1px solid #f7ca68;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 214, 0.55),
+    0 4px 14px rgba(0, 0, 0, 0.45),
+    0 0 12px rgba(217, 155, 38, 0.18);
+  transition: transform 80ms ease, filter 120ms ease, box-shadow 120ms ease;
+}
+
+.brass-button:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 214, 0.65),
+    0 6px 18px rgba(0, 0, 0, 0.5),
+    0 0 18px rgba(245, 185, 66, 0.32);
+}
+
+.brass-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.telegraph-key-cap {
+  background:
+    radial-gradient(circle at 32% 24%, #444943 0%, #1d211d 60%, #101210 100%);
+  border: 3px solid #d99b26;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.16),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.75),
+    0 12px 0 #705012,
+    0 16px 26px rgba(0, 0, 0, 0.65);
+  transition: transform 45ms ease, box-shadow 45ms ease, border-color 80ms ease;
+}
+
+.telegraph-key-cap.pressed {
+  transform: translateY(8px);
+  border-color: #f5b942;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 232, 160, 0.22),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.8),
+    0 4px 0 #5b3f0b,
+    0 6px 14px rgba(0, 0, 0, 0.65),
+    0 0 26px rgba(245, 185, 66, 0.42);
+}
+
+.telegraph-key-cap:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: #594a30;
+  box-shadow:
+    0 6px 0 #2e2618,
+    0 8px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* 自定义复古滑块 */
+input[type='range'].radio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #0a0f0c 0%, #19221c 100%);
+  border: 1px solid #35473a;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].radio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 24px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f3c155 0%, #c48418 100%);
+  border: 1px solid #ffe49c;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  cursor: grab;
+}
+
+input[type='range'].radio-slider::-moz-range-thumb {
+  width: 18px;
+  height: 24px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f3c155 0%, #c48418 100%);
+  border: 1px solid #ffe49c;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  cursor: grab;
+}
+
+/* 雷达扫描动画 */
+@keyframes radar-sweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-radar-sweep {
+  transform-origin: center;
+  animation: radar-sweep 3.2s linear infinite;
+}
+
+@keyframes radar-sweep-fast {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-radar-sweep-fast {
+  transform-origin: center;
+  animation: radar-sweep-fast 1.2s linear infinite;
+}
+
+/* 柔和警示闪烁 */
+@keyframes led-pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 10px currentColor;
+  }
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 3px currentColor;
+  }
+}
+
+.animate-led-pulse {
+  animation: led-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes crank-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-crank-once {
+  animation: crank-spin 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 精致暗色滚动条 */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #101612;
+}
+::-webkit-scrollbar-thumb {
+  background: #2f3f34;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #465d4d;
+}
