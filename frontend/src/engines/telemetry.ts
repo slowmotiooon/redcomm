@@ -47,7 +47,23 @@ export class TelemetryCollector {
   private keystrokes: KeystrokeRecord[] = [];
   private gapsMs: number[] = [];
 
+  private pausedAt: number | null = null;
+  private pausedMs = 0;
+
+  pause(at = nowMs()): void {
+    if (this.sessionStartMs !== null && this.pausedAt === null) this.pausedAt = at;
+    this.activeKeyDownMs = null;
+  }
+
+  resume(at = nowMs()): void {
+    if (this.pausedAt === null) return;
+    this.pausedMs += Math.max(0, at - this.pausedAt);
+    this.pausedAt = null;
+  }
+
   startSession(timestampMs: number = nowMs()): void {
+    this.pausedAt = null;
+    this.pausedMs = 0;
     this.sessionStartMs = timestampMs;
     this.activeKeyDownMs = null;
     this.keystrokes = [];
@@ -55,6 +71,8 @@ export class TelemetryCollector {
   }
 
   reset(): void {
+    this.pausedMs = 0;
+    this.pausedAt = null;
     this.sessionStartMs = null;
     this.activeKeyDownMs = null;
     this.keystrokes = [];
@@ -72,10 +90,7 @@ export class TelemetryCollector {
     this.activeKeyDownMs = timestampMs;
   }
 
-  recordKeyUp(
-    symbol: '.' | '-' | null,
-    timestampMs: number = nowMs(),
-  ): KeystrokeRecord | null {
+  recordKeyUp(symbol: '.' | '-' | null, timestampMs: number = nowMs()): KeystrokeRecord | null {
     if (this.activeKeyDownMs === null) {
       return null;
     }
@@ -100,11 +115,7 @@ export class TelemetryCollector {
   /**
    * 直接记录一次完整的点/划事件（适用于单元测试或触控快速发键）
    */
-  recordSymbol(
-    symbol: '.' | '-',
-    durationMs: number,
-    downAt: number = nowMs(),
-  ): KeystrokeRecord {
+  recordSymbol(symbol: '.' | '-', durationMs: number, downAt: number = nowMs()): KeystrokeRecord {
     if (this.sessionStartMs === null) {
       this.sessionStartMs = downAt;
     }
@@ -165,11 +176,12 @@ export class TelemetryCollector {
     let durationSec = 0;
     if (this.sessionStartMs !== null) {
       const latestKeyEnd =
-        this.keystrokes.length > 0
-          ? this.keystrokes[this.keystrokes.length - 1].upAt
-          : endTimeMs;
+        this.keystrokes.length > 0 ? this.keystrokes[this.keystrokes.length - 1].upAt : endTimeMs;
       const effectiveEnd = Math.max(endTimeMs, latestKeyEnd);
-      durationSec = Math.max(0, (effectiveEnd - this.sessionStartMs) / 1000);
+      durationSec = Math.max(
+        0,
+        ((this.pausedAt ?? effectiveEnd) - this.sessionStartMs - this.pausedMs) / 1000,
+      );
     }
 
     return {

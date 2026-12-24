@@ -39,11 +39,11 @@ export function Oscilloscope({
       const { poweredOn: isOn, mode: activeMode, snr: liveSnr } = propsRef.current;
 
       // Clear background
-      ctx.fillStyle = '#07130c';
+      ctx.fillStyle = '#302922';
       ctx.fillRect(0, 0, width, height);
 
       // Graticule grid
-      ctx.strokeStyle = 'rgba(57, 255, 136, 0.12)';
+      ctx.strokeStyle = 'rgba(241, 191, 120, 0.12)';
       ctx.lineWidth = 1;
       const cols = 10;
       const rows = 6;
@@ -63,7 +63,7 @@ export function Oscilloscope({
       }
 
       // Center axis crosshair
-      ctx.strokeStyle = 'rgba(57, 255, 136, 0.24)';
+      ctx.strokeStyle = 'rgba(241, 191, 120, 0.24)';
       ctx.beginPath();
       ctx.moveTo(0, height / 2);
       ctx.lineTo(width, height / 2);
@@ -79,10 +79,13 @@ export function Oscilloscope({
       }
 
       ctx.save();
-      const isAlert = liveSnr < 0.45 && activeMode !== 'IDLE' && propsRef.current.mission?.mode === 'transmit_jamming';
-      ctx.strokeStyle = !isOn ? 'rgba(57, 255, 136, 0.25)' : isAlert ? '#f5b942' : '#39ff88';
+      const isAlert =
+        liveSnr < 0.45 &&
+        activeMode !== 'IDLE' &&
+        propsRef.current.mission?.mode === 'transmit_jamming';
+      ctx.strokeStyle = !isOn ? 'rgba(241, 191, 120, 0.25)' : isAlert ? '#ffae71' : '#ffcf83';
       ctx.lineWidth = isOn ? 2.2 : 1.4;
-      ctx.shadowColor = isAlert ? '#f5b942' : '#39ff88';
+      ctx.shadowColor = isAlert ? '#ffae71' : '#ffcf83';
       ctx.shadowBlur = isOn ? 10 : 0;
 
       ctx.beginPath();
@@ -115,19 +118,19 @@ export function Oscilloscope({
 
   const modeBadge =
     mode === 'TX'
-      ? { label: 'TX 发报', cls: 'border-[#d99b26]/70 bg-[#2d200d] text-[#f5b942]' }
+      ? { label: '发报', cls: 'border-[#d99b26]/70 bg-[#2d200d] text-[#ffae71]' }
       : mode === 'RX'
-        ? { label: 'RX 收报', cls: 'border-[#39ff88]/70 bg-[#0d2a18] text-[#39ff88]' }
-        : { label: 'IDLE 守听', cls: 'border-[#2f4536] bg-[#0e1b13] text-[#7ea188]' };
+        ? { label: '收报', cls: 'border-[#ffcf83]/70 bg-[#302922] text-[#ffcf83]' }
+        : { label: '守听', cls: 'border-[#302922] bg-[#302922] text-[#f4e6d0]' };
 
   return (
-    <div className="crt-screen rounded-xl">
+    <div className={isJammingMission ? 'crt-screen spectrum' : 'crt-screen'}>
       {/* CRT Canvas */}
       <canvas
         ref={canvasRef}
         width={680}
         height={180}
-        className="block w-full h-[150px] sm:h-[180px]"
+        className="block w-full h-[92px]"
         aria-label="短波示波器实时波形"
       />
 
@@ -135,40 +138,47 @@ export function Oscilloscope({
       <div className="crt-scanlines absolute inset-0" />
 
       {/* Top Live Readout Bar */}
-      <div className="pointer-events-none absolute top-2 left-3 right-3 flex items-center justify-between gap-2 text-[11px] font-radio">
+      <div className="pointer-events-none absolute top-2 left-3 right-12 flex items-center justify-between gap-2 text-[11px] font-radio">
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="rounded border border-[#39ff88]/25 bg-[#07140b]/80 px-2 py-0.5 text-[#39ff88]">
+          <span className="rounded border border-[#ffcf83]/25 bg-[#302922]/80 px-2 py-0.5 text-[#ffcf83]">
             CW {Math.round(freqHz)} Hz
           </span>
           <span
             className={`rounded border px-2 py-0.5 ${
               snr >= 0.68
-                ? 'border-[#39ff88]/30 bg-[#07140b]/80 text-[#39ff88]'
+                ? 'border-[#ffcf83]/30 bg-[#302922]/80 text-[#ffcf83]'
                 : snr >= 0.45
-                  ? 'border-[#f5b942]/35 bg-[#1b1608]/80 text-[#f5b942]'
+                  ? 'border-[#ffae71]/35 bg-[#1b1608]/80 text-[#ffae71]'
                   : 'border-[#d64545]/45 bg-[#220d0d]/85 text-[#ff7373]'
             }`}
           >
+            <span aria-hidden="true" className="signal-meter">
+              {[0.1, 0.3, 0.5, 0.7, 0.9].map((v, i) => (
+                <i key={v} style={{ height: 3 + i * 2, opacity: snr >= v ? 1 : 0.25 }} />
+              ))}
+            </span>
             SNR {Math.round(snr * 100)}%
           </span>
         </div>
-        <span className={`rounded border px-2 py-0.5 font-semibold tracking-wider ${modeBadge.cls}`}>
+        <span
+          className={`rounded border px-2 py-0.5 font-semibold tracking-wider ${modeBadge.cls}`}
+        >
           {modeBadge.label}
         </span>
       </div>
 
       {/* Mission 3 Spectrum Overlay Bar */}
       {isJammingMission && threatState && (
-        <div className="pointer-events-none absolute bottom-2 left-3 right-3 rounded-lg border border-[#39ff88]/25 bg-[#050d08]/85 px-2.5 py-1.5">
-          <div className="flex items-center justify-between text-[10px] font-radio text-[#8fa896] mb-1">
+        <div className="pointer-events-none absolute bottom-2 left-3 right-3 rounded-lg border border-[#ffcf83]/25 bg-[#302922]/85 px-2.5 py-1.5">
+          <div className="flex items-center justify-between text-[10px] font-radio text-[#f4e6d0] mb-1">
             <span>{freqMin.toFixed(2)} MHz</span>
-            <span className="text-[#f5b942]">
+            <span className="text-[#ffae71]">
               当前 {threatState.currentFreqMhz.toFixed(3)} MHz
               {threatState.signalLocked ? ' · 信道已锁定' : ' · 存在阻塞干扰'}
             </span>
             <span>{freqMax.toFixed(2)} MHz</span>
           </div>
-          <div className="relative h-3 rounded bg-[#0c1a11] overflow-hidden border border-[#233a2c]">
+          <div className="relative h-3 rounded bg-[#302922] overflow-hidden border border-[#302922]">
             {/* Enemy Jamming Spike */}
             <div
               className="absolute top-0 bottom-0 -translate-x-1/2 w-12 bg-gradient-to-r from-transparent via-[#d64545]/80 to-transparent"
@@ -183,23 +193,27 @@ export function Oscilloscope({
             {/* Clear Target Window (hint visible in immersive mode only) */}
             {difficulty === 'immersive' && (
               <div
-                className="absolute top-0 bottom-0 -translate-x-1/2 w-10 rounded-sm bg-[#39ff88]/25 border border-[#39ff88]/65"
+                className="absolute top-0 bottom-0 -translate-x-1/2 w-10 rounded-sm bg-[#ffcf83]/25 border border-[#ffcf83]/65"
                 style={{ left: pct(threatState.clearFreqMhz) }}
               />
             )}
 
             {/* Player Tuned Frequency Needle */}
             <div
-              className="absolute -top-0.5 -bottom-0.5 -translate-x-1/2 w-1 rounded-full bg-[#f5b942] shadow-[0_0_8px_#f5b942] transition-all duration-75"
+              className="absolute -top-0.5 -bottom-0.5 -translate-x-1/2 w-1 rounded-full bg-[#ffae71] shadow-[0_0_8px_#ffae71] transition-all duration-75"
               style={{ left: pct(threatState.currentFreqMhz) }}
             />
           </div>
-          <div className="mt-1 flex items-center justify-between text-[9px] font-radio text-[#7f9785]">
-            <span className="text-[#ff6b6b]">▲ 敌台干扰 {threatState.jammingFreqMhz.toFixed(2)} MHz</span>
+          <div className="mt-1 flex items-center justify-between text-[9px] font-radio text-[#f4e6d0]">
+            <span className="text-[#ff6b6b]">
+              ▲ 敌台干扰 {threatState.jammingFreqMhz.toFixed(2)} MHz
+            </span>
             {difficulty === 'immersive' ? (
-              <span className="text-[#39ff88]">▓ 清晰窗口 {threatState.clearFreqMhz.toFixed(2)} MHz</span>
+              <span className="text-[#ffcf83]">
+                ▓ 清晰窗口 {threatState.clearFreqMhz.toFixed(2)} MHz
+              </span>
             ) : (
-              <span className="text-[#9ba898]">专业模式：请听音辨析净空频点</span>
+              <span className="text-[#f4e6d0]">专业模式：请听音辨析净空频点</span>
             )}
           </div>
         </div>

@@ -38,8 +38,15 @@ export function App() {
   const [activeMissionId, setActiveMissionId] = useState<string | null>(
     FALLBACK_MISSIONS[0]?.id ?? null,
   );
+  const [drillNumber, setDrillNumber] = useState(0);
   const [freePracticeText, setFreePracticeText] = useState('RED ARMY');
   const [difficulty, setDifficulty] = useState<Difficulty>('immersive');
+  const [busy, setBusy] = useState(false);
+  const canLeave = () =>
+    view !== 'simulator' ||
+    !busy ||
+    window.confirm('当前练习还未完成，切换后将清空本次电文和计时。是否继续？');
+  const [volume, setVolume] = useState(0.72);
   const [poweredOn, setPoweredOn] = useState(false);
 
   const [completedMissions, setCompletedMissions] = useState<string[]>(() =>
@@ -90,18 +97,14 @@ export function App() {
   }, [unlockedDocIds]);
 
   const activeMission = useMemo(
-    () =>
-      activeMissionId
-        ? missions.find((m) => m.id === activeMissionId) ?? null
-        : null,
+    () => (activeMissionId ? (missions.find((m) => m.id === activeMissionId) ?? null) : null),
     [missions, activeMissionId],
   );
 
   const handlePowerOn = useCallback(async (muted: boolean) => {
     radioAudioEngine.init();
-    if (muted) {
-      radioAudioEngine.setVolume(0.05);
-    }
+    setVolume(muted ? 0 : 0.72);
+    radioAudioEngine.setVolume(muted ? 0 : 0.72);
     await radioAudioEngine.powerOn();
     setPoweredOn(true);
     // Subtle crisp power-on beep
@@ -130,9 +133,7 @@ export function App() {
   }, []);
 
   const handleMissionVictory = useCallback((mission: MissionConfig) => {
-    setCompletedMissions((prev) =>
-      prev.includes(mission.id) ? prev : [...prev, mission.id],
-    );
+    setCompletedMissions((prev) => (prev.includes(mission.id) ? prev : [...prev, mission.id]));
     setUnlockedDocIds((prev) => {
       const next = new Set(prev);
       for (const id of mission.relatedDocIds) next.add(id);
@@ -156,10 +157,14 @@ export function App() {
   }, []);
 
   const handleLaunchDrill = useCallback((word: string) => {
-    const cleaned = word.toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim();
+    const cleaned = word
+      .toUpperCase()
+      .replace(/[^A-Z0-9 ]/g, '')
+      .trim();
     if (cleaned) {
       setFreePracticeText(cleaned);
     }
+    setDrillNumber((n) => n + 1);
     setActiveMissionId(null);
     setDrawerOpen(false);
     setView('simulator');
@@ -186,23 +191,28 @@ export function App() {
     setView('archive');
   }, []);
 
-  const unlockedDocCount = useMemo(
-    () => docs.filter((d) => unlockedDocIds.includes(d.doc_id)).length,
-    [docs, unlockedDocIds],
-  );
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (view !== 'simulator') {
+      radioAudioEngine.powerOff();
+      setBusy(false);
+      setPoweredOn(false);
+    }
+  }, [view]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#141b16] text-[#eae3d2]">
+    <div className={`app min-h-screen flex flex-col view-${view}`}>
       <Header
         view={view}
-        onChangeView={setView}
-        activeMission={activeMission}
+        onChangeView={(next) => {
+          if (next !== view && canLeave()) setView(next);
+        }}
         difficulty={difficulty}
-        onChangeDifficulty={setDifficulty}
+        onChangeDifficulty={(next) => {
+          if (canLeave()) setDifficulty(next);
+        }}
         poweredOn={poweredOn}
         onTogglePower={handleTogglePower}
-        archiveCount={docs.length}
-        unlockedCount={unlockedDocCount}
         hasUnreadDiagnosis={hasUnreadDiagnosis}
         onOpenDrawer={handleOpenDrawer}
       />
@@ -214,18 +224,23 @@ export function App() {
             completedMissions={completedMissions}
             onStartMission={handleStartMission}
             onStartFreePractice={handleStartFreePractice}
-            onOpenArchive={() => setView('archive')}
           />
         )}
 
         {view === 'simulator' && (
           <Simulator
+            key={drillNumber}
             missions={missions}
             activeMissionId={activeMissionId}
-            onSelectMission={setActiveMissionId}
+            onBusyChange={setBusy}
+            onSelectMission={(next) => {
+              if (next !== activeMissionId && canLeave()) setActiveMissionId(next);
+            }}
             freePracticeText={freePracticeText}
             onChangeFreePracticeText={setFreePracticeText}
             difficulty={difficulty}
+            volume={volume}
+            setVolume={setVolume}
             poweredOn={poweredOn}
             overlayOpen={drawerOpen || modalDoc !== null}
             onPowerOn={handlePowerOn}
@@ -251,10 +266,7 @@ export function App() {
         )}
       </main>
 
-      {/* Subtle Vintage Footer */}
-      <footer className="border-t border-[#26332a] bg-[#111713] px-4 py-3 text-center text-[11px] text-[#7c8e7c]">
-        《永不消逝的电波》· 致敬 1919—1949 新民主主义革命红色通信先辈 · 本平台为党史数字仿真与 AI 沉浸式实训作品
-      </footer>
+      <footer className="credit">1919 — 1949　★　致敬红色通信先辈</footer>
 
       {/* AI Coach & Historian Slide-Out Drawer */}
       <AICoachDrawer
@@ -265,11 +277,17 @@ export function App() {
           if (tab === 'coach') setHasUnreadDiagnosis(false);
         }}
         onClose={() => setDrawerOpen(false)}
-        activeMission={activeMission}
+        activeMission={
+          drawerTab === 'coach' && latestTelemetry
+            ? (missions.find((m) => m.id === latestTelemetry.missionId) ?? null)
+            : activeMission
+        }
         allDocs={docs}
         latestDiagnosis={latestDiagnosis}
         latestTelemetry={latestTelemetry}
-        onLaunchDrill={handleLaunchDrill}
+        onLaunchDrill={(word) => {
+          if (canLeave()) handleLaunchDrill(word);
+        }}
         onOpenDoc={(docId) => void handleOpenDoc(docId)}
       />
 
@@ -277,7 +295,9 @@ export function App() {
       <DocViewerModal
         doc={modalDoc}
         onClose={() => setModalDoc(null)}
-        onJumpToArchive={handleJumpToArchive}
+        onJumpToArchive={(id) => {
+          if (canLeave()) handleJumpToArchive(id);
+        }}
       />
     </div>
   );

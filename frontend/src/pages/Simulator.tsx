@@ -1,10 +1,11 @@
-import { ArrowLeft, Radio, Sparkles } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MissionResultModal } from '../components/MissionResultModal';
 import { PowerSwitchOverlay } from '../components/PowerSwitchOverlay';
 import { RadioConsole } from '../components/RadioConsole';
 import { radioAudioEngine } from '../engines/audioEngine';
 import {
+  charToMorse,
   CHAR_GAP_MULTIPLIER,
   classifyKeyDuration,
   compareMessages,
@@ -38,8 +39,11 @@ interface SimulatorProps {
   freePracticeText: string;
   onChangeFreePracticeText: (text: string) => void;
   difficulty: Difficulty;
+  volume: number;
+  setVolume: (n: number) => void;
   poweredOn: boolean;
   overlayOpen: boolean;
+  onBusyChange: (busy: boolean) => void;
   onPowerOn: (muted: boolean) => Promise<void>;
   allDocs: HistoricalDoc[];
   onMissionVictory: (mission: MissionConfig) => void;
@@ -50,10 +54,7 @@ interface SimulatorProps {
   onBackHome: () => void;
 }
 
-function buildMissionInitialState(
-  mission: MissionConfig,
-  difficulty: Difficulty,
-): ThreatState {
+function buildMissionInitialState(mission: MissionConfig, difficulty: Difficulty): ThreatState {
   const base = createInitialThreatState(mission, difficulty);
   if (mission.mode === 'transmit_power') {
     // 起始电量设为 68%，让学员在 5 字符电文内即可真实体验手摇发电补电
@@ -69,8 +70,11 @@ export function Simulator({
   freePracticeText,
   onChangeFreePracticeText,
   difficulty,
+  volume,
+  setVolume,
   poweredOn,
   overlayOpen,
+  onBusyChange,
   onPowerOn,
   allDocs,
   onMissionVictory,
@@ -81,10 +85,7 @@ export function Simulator({
   onBackHome,
 }: SimulatorProps) {
   const mission = useMemo(
-    () =>
-      activeMissionId
-        ? missions.find((m) => m.id === activeMissionId) ?? null
-        : null,
+    () => (activeMissionId ? (missions.find((m) => m.id === activeMissionId) ?? null) : null),
     [missions, activeMissionId],
   );
 
@@ -93,13 +94,13 @@ export function Simulator({
     return missions.find((m) => m.order === mission.order + 1) ?? null;
   }, [mission, missions]);
 
-  const targetText = mission ? mission.targetMessage : freePracticeText.trim();
+  const targetText = mission ? mission.targetMessage : freePracticeText.trim().replace(/\s+/g, ' ');
   const receiveOnly = mission?.mode === 'receive_only';
 
   // Radio hardware parameters
   const [speedPreset, setSpeedPreset] = useState<SpeedPreset>('standard');
   const [pitchHz, setPitchHz] = useState<number>(mission?.radioParams.baseFreqHz ?? 680);
-  const [volume, setVolume] = useState<number>(0.72);
+
   const [noiseLevel, setNoiseLevel] = useState<number>(mission?.radioParams.noiseLevel ?? 0.14);
 
   // Live keying / RX state
@@ -112,6 +113,9 @@ export function Simulator({
   const [isPlayingIncoming, setIsPlayingIncoming] = useState(false);
   const [rxPulseActive, setRxPulseActive] = useState(false);
   const [rxPulseSymbol, setRxPulseSymbol] = useState<'.' | '-' | 'gap'>('gap');
+  const [received, setReceived] = useState<string[]>([]);
+  const [paused, setPaused] = useState(false);
+
   const [playCount, setPlayCount] = useState(0);
   const replayCount = Math.max(0, playCount - 1);
 
@@ -124,6 +128,14 @@ export function Simulator({
 
   // Result modal state
   const [resultOpen, setResultOpen] = useState(false);
+  const suspended = paused || overlayOpen || !poweredOn || resultOpen;
+  const guided = difficulty === 'immersive' && speedPreset === 'novice';
+  const busy = mission
+    ? threatState?.status === 'running'
+    : !!(decodedText || liveBuffer || isKeyDown);
+  useEffect(() => {
+    onBusyChange(busy);
+  }, [busy, onBusyChange]);
   const [resultVictory, setResultVictory] = useState(false);
   const [resultFailReason, setResultFailReason] = useState<string | undefined>(undefined);
   const [resultDiagnosis, setResultDiagnosis] = useState<DiagnoseResponse | null>(null);
@@ -142,7 +154,7 @@ export function Simulator({
   const sessionEndedRef = useRef(false);
   const snrSamplesRef = useRef<number[]>([]);
   const powerLockedRef = useRef(false);
-  const autoSubmitScheduledRef = useRef(false);
+  const runId = useRef(0);
   const lastBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   threatStateRef.current = threatState;
@@ -182,6 +194,8 @@ export function Simulator({
     decodedRef.current = '';
     setLiveBuffer('');
     liveBufferRef.current = '';
+    setReceived([]);
+    setPaused(false);
     setPlayCount(0);
     setStatusBanner(null);
     setResultOpen(false);
@@ -191,7 +205,8 @@ export function Simulator({
     setPowerLocked(false);
     powerLockedRef.current = false;
     sessionEndedRef.current = false;
-    autoSubmitScheduledRef.current = false;
+    runId.current++;
+    setSubmitting(false);
     snrSamplesRef.current = [];
     collectorRef.current.reset();
 
@@ -225,12 +240,14 @@ export function Simulator({
   // Reset when mission or difficulty changes
   useEffect(() => {
     resetSession();
+    window.scrollTo(0, 0);
   }, [mission?.id, difficulty, resetSession]);
 
   // Clean up on unmount
   useEffect(() => {
     return () => {
       clearMorseTimers();
+      runId.current++;
       if (lastBannerTimerRef.current) clearTimeout(lastBannerTimerRef.current);
       radioAudioEngine.stopPlayback();
       radioAudioEngine.keyUp();
@@ -243,8 +260,8 @@ export function Simulator({
   }, [pitchHz]);
 
   useEffect(() => {
-    radioAudioEngine.setVolume(volume);
-  }, [volume]);
+    radioAudioEngine.setVolume(suspended ? 0 : volume);
+  }, [suspended, volume]);
 
   useEffect(() => {
     radioAudioEngine.setParams({ noiseLevel });
@@ -276,8 +293,7 @@ export function Simulator({
         snrSamplesRef.current.length > 0
           ? Number(
               (
-                snrSamplesRef.current.reduce((s, n) => s + n, 0) /
-                snrSamplesRef.current.length
+                snrSamplesRef.current.reduce((s, n) => s + n, 0) / snrSamplesRef.current.length
               ).toFixed(3),
             )
           : ts?.snr;
@@ -309,7 +325,9 @@ export function Simulator({
         onMissionVictory(mission);
       }
 
+      const submittedRun = ++runId.current;
       const diagnosis = await diagnoseTelemetry(payload);
+      if (submittedRun !== runId.current) return;
       setResultDiagnosis(diagnosis);
       setSubmitting(false);
       onDiagnosisReady(diagnosis, payload);
@@ -361,28 +379,24 @@ export function Simulator({
 
   // Ensure mission threat engine starts on first user interaction
   const ensureMissionStarted = useCallback(() => {
-    if (!mission || sessionEndedRef.current) return;
-    setThreatState((prev) => {
-      if (!prev || prev.status !== 'idle') return prev;
-      collectorRef.current.startSession();
-      return { ...prev, status: 'running' };
-    });
+    const current = threatStateRef.current;
+    if (!mission || sessionEndedRef.current || current?.status !== 'idle') return;
+    // Initialize before recordKeyDown. React may defer or replay a state updater,
+    // which would clear the first pending keystroke if startSession ran there.
+    collectorRef.current.startSession();
+    const running: ThreatState = { ...current, status: 'running' };
+    threatStateRef.current = running;
+    setThreatState(running);
   }, [mission]);
 
   // 100ms Mission Threat Engine tick
   useEffect(() => {
-    if (!mission) return;
+    if (!mission || suspended) return;
     const id = window.setInterval(() => {
       const current = threatStateRef.current;
       if (!current || current.status !== 'running' || sessionEndedRef.current) return;
 
-      const next = tickThreatState(
-        current,
-        mission,
-        difficulty,
-        0.1,
-        isKeyDownRef.current,
-      );
+      const next = tickThreatState(current, mission, difficulty, 0.1, isKeyDownRef.current);
       threatStateRef.current = next;
       setThreatState(next);
 
@@ -410,10 +424,11 @@ export function Simulator({
     }, 100);
 
     return () => window.clearInterval(id);
-  }, [difficulty, finalizeRun, mission, showTempBanner]);
+  }, [difficulty, finalizeRun, mission, suspended, showTempBanner]);
 
   // Commit Morse character from buffer
   const commitBufferChar = useCallback(() => {
+    charTimerRef.current = null;
     const code = liveBufferRef.current;
     if (!code) return;
 
@@ -440,25 +455,34 @@ export function Simulator({
     setDecodedText(nextText);
 
     // Check auto-completion for exact mission target match
-    if (mission && !sessionEndedRef.current && !autoSubmitScheduledRef.current) {
-      const comparison = compareMessages(mission.targetMessage, nextText);
-      if (comparison.isExactMatch) {
-        autoSubmitScheduledRef.current = true;
-        window.setTimeout(() => {
-          if (!sessionEndedRef.current) {
-            setThreatState((prev) => (prev ? { ...prev, status: 'victory' } : prev));
-            void finalizeRun('victory', decodedRef.current);
-          }
-        }, 280);
-      }
+    if (
+      mission &&
+      !sessionEndedRef.current &&
+      compareMessages(mission.targetMessage, nextText).isExactMatch
+    ) {
+      setThreatState((prev) => (prev ? { ...prev, status: 'victory' } : prev));
+      void finalizeRun('victory', nextText);
     }
   }, [difficulty, finalizeRun, mission, showTempBanner]);
 
   // KeyDown handler
   const handleKeyDown = useCallback(() => {
-    if (receiveOnly || sessionEndedRef.current || resultOpen) return;
+    if (guided && decodedRef.current.length >= targetText.length) {
+      showTempBanner(targetText ? '目标已拍完，可提交点评或退格修改。' : '请先设置练习目标。');
+      return;
+    }
+    if (receiveOnly || sessionEndedRef.current || resultOpen || suspended) return;
+    if (isPlayingIncoming) radioAudioEngine.stopPlayback();
     if (isKeyDownRef.current) return;
 
+    if (
+      mission?.mode === 'transmit_jamming' &&
+      !threatStateRef.current?.signalLocked &&
+      difficulty === 'immersive'
+    ) {
+      showTempBanner('先调整频率与带宽，锁定信道后拍发。');
+      return;
+    }
     if (mission?.mode === 'transmit_power') {
       const batt = threatStateRef.current?.battery ?? 100;
       if (batt <= 0 || powerLockedRef.current) {
@@ -470,8 +494,9 @@ export function Simulator({
     ensureMissionStarted();
     clearMorseTimers();
 
-    if (!poweredOn) {
-      void onPowerOn(false);
+    if (targetText[decodedRef.current.length] === ' ') {
+      decodedRef.current += ' ';
+      setDecodedText(decodedRef.current);
     }
 
     isKeyDownRef.current = true;
@@ -482,11 +507,14 @@ export function Simulator({
   }, [
     clearMorseTimers,
     ensureMissionStarted,
+    guided,
+    difficulty,
     mission?.mode,
-    onPowerOn,
-    poweredOn,
+    targetText,
     receiveOnly,
     resultOpen,
+    suspended,
+    isPlayingIncoming,
     showTempBanner,
   ]);
 
@@ -514,23 +542,34 @@ export function Simulator({
     liveBufferRef.current = nextBuf;
     setLiveBuffer(nextBuf);
 
+    // In assisted novice mode a learner can stop between elements of one letter.
+    if (guided) {
+      if (nextBuf === charToMorse(targetText[decodedRef.current.length] ?? '')) commitBufferChar();
+      return;
+    }
     // Schedule char commit and optional word space
     clearMorseTimers();
-    charTimerRef.current = setTimeout(() => {
-      commitBufferChar();
-    }, Math.round(CHAR_GAP_MULTIPLIER * unitMs));
+    charTimerRef.current = setTimeout(
+      () => {
+        commitBufferChar();
+      },
+      Math.round(CHAR_GAP_MULTIPLIER * unitMs),
+    );
 
     const allowSpaces = !mission || mission.targetMessage.includes(' ');
     if (allowSpaces) {
-      wordTimerRef.current = setTimeout(() => {
-        if (decodedRef.current && !decodedRef.current.endsWith(' ')) {
-          const withSpace = `${decodedRef.current} `;
-          decodedRef.current = withSpace;
-          setDecodedText(withSpace);
-        }
-      }, Math.round(WORD_GAP_MULTIPLIER * unitMs));
+      wordTimerRef.current = setTimeout(
+        () => {
+          if (decodedRef.current && targetText[decodedRef.current.length] === ' ') {
+            const withSpace = `${decodedRef.current} `;
+            decodedRef.current = withSpace;
+            setDecodedText(withSpace);
+          }
+        },
+        Math.round(WORD_GAP_MULTIPLIER * unitMs),
+      );
     }
-  }, [clearMorseTimers, commitBufferChar, mission, speedPreset]);
+  }, [clearMorseTimers, commitBufferChar, mission, speedPreset, targetText, guided]);
 
   // Mission 2 Hand-Crank handler
   const handleHandCrank = useCallback(() => {
@@ -556,6 +595,7 @@ export function Simulator({
     (freqMhz: number, bandwidthHz: number) => {
       if (!mission || mission.mode !== 'transmit_jamming') return;
       ensureMissionStarted();
+      setStatusBanner(null);
       setThreatState((prev) => {
         if (!prev) return prev;
         const next = setTuning(prev, mission, freqMhz, bandwidthHz);
@@ -568,16 +608,75 @@ export function Simulator({
     [ensureMissionStarted, mission],
   );
 
+  const handleBackspace = useCallback(() => {
+    setStatusBanner(null);
+    clearMorseTimers();
+    if (liveBufferRef.current) {
+      const next = liveBufferRef.current.slice(0, -1);
+      liveBufferRef.current = next;
+      setLiveBuffer(next);
+      return;
+    }
+    const next = decodedRef.current.slice(0, -1);
+    decodedRef.current = next;
+    setDecodedText(next);
+  }, [clearMorseTimers]);
+
+  useEffect(() => {
+    if (!suspended) return;
+    radioAudioEngine.stopPlayback();
+    radioAudioEngine.keyUp();
+    isKeyDownRef.current = false;
+    setIsKeyDown(false);
+    clearMorseTimers();
+    collectorRef.current.pause();
+    return () => collectorRef.current.resume();
+  }, [suspended, clearMorseTimers]);
+
+  useEffect(() => {
+    const hide = () => {
+      if (
+        document.hidden &&
+        poweredOn &&
+        !resultOpen &&
+        threatStateRef.current?.status === 'running'
+      )
+        setPaused(true);
+    };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, [poweredOn, resultOpen]);
+
+  // Restore the pending character timer after pausing or deleting a symbol.
+  useEffect(() => {
+    if (suspended || !liveBuffer || isKeyDown || guided || charTimerRef.current) return;
+    charTimerRef.current = setTimeout(
+      commitBufferChar,
+      Math.round(CHAR_GAP_MULTIPLIER * SPEED_PRESETS[speedPreset].unitMs),
+    );
+  }, [suspended, liveBuffer, isKeyDown, guided, commitBufferChar, speedPreset]);
+
   // Global Spacebar & R hotkeys (ignored when typing in input/textarea)
   useEffect(() => {
     const isTypingTarget = (el: EventTarget | null) => {
       if (!(el instanceof HTMLElement)) return false;
       const tag = el.tagName.toLowerCase();
-      return tag === 'input' || tag === 'textarea' || el.isContentEditable;
+      return (
+        (el instanceof HTMLInputElement && el.type !== 'range') ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        el.isContentEditable
+      );
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || resultOpen || overlayOpen || !poweredOn) return;
+      if (isTypingTarget(e.target) || resultOpen || suspended || e.metaKey || e.ctrlKey || e.altKey)
+        return;
+      if (e.code === 'Backspace') {
+        e.preventDefault();
+        if (!sessionEndedRef.current && !isKeyDownRef.current) handleBackspace();
+        return;
+      }
 
       if (e.code === 'Space') {
         if (receiveOnly) return;
@@ -602,9 +701,11 @@ export function Simulator({
       }
     };
 
+    window.addEventListener('blur', handleKeyUp);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => {
+      window.removeEventListener('blur', handleKeyUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
@@ -613,7 +714,8 @@ export function Simulator({
     handleKeyDown,
     handleKeyUp,
     mission?.mode,
-    overlayOpen,
+    suspended,
+    handleBackspace,
     poweredOn,
     receiveOnly,
     resultOpen,
@@ -626,6 +728,7 @@ export function Simulator({
       if (!poweredOn) {
         await onPowerOn(false);
       }
+      setReceived([]);
       if (countReplay) {
         ensureMissionStarted();
         setPlayCount((c) => c + 1);
@@ -633,6 +736,13 @@ export function Simulator({
       setIsPlayingIncoming(true);
       const unitMs = SPEED_PRESETS[speedPreset].unitMs;
       const handle = radioAudioEngine.playMorseSequence(text, unitMs, (info) => {
+        if (countReplay && info.active && info.symbol !== 'gap') {
+          setReceived((prev) => {
+            const next = [...prev];
+            next[info.charIndex] = (next[info.charIndex] ?? '') + info.symbol;
+            return next;
+          });
+        }
         setRxPulseActive(info.active);
         setRxPulseSymbol(info.symbol);
       });
@@ -659,19 +769,8 @@ export function Simulator({
     [ensureMissionStarted],
   );
 
-  const handleBackspace = useCallback(() => {
-    if (liveBufferRef.current) {
-      const next = liveBufferRef.current.slice(0, -1);
-      liveBufferRef.current = next;
-      setLiveBuffer(next);
-      return;
-    }
-    const next = decodedRef.current.slice(0, -1);
-    decodedRef.current = next;
-    setDecodedText(next);
-  }, []);
-
   const handleClear = useCallback(() => {
+    setStatusBanner(null);
     clearMorseTimers();
     liveBufferRef.current = '';
     setLiveBuffer('');
@@ -685,69 +784,78 @@ export function Simulator({
   }, [allDocs, mission]);
 
   const keyDisabled =
-    mission?.mode === 'transmit_power' &&
-    ((threatState?.battery ?? 100) <= 0 || powerLocked);
+    mission?.mode === 'transmit_power' && ((threatState?.battery ?? 100) <= 0 || powerLocked);
 
   return (
-    <div className="mx-auto max-w-[1440px] px-3 sm:px-5 py-4 sm:py-5 space-y-4">
+    <div className="desk wrap">
       {/* Power Switch Ceremonial Overlay */}
       {!poweredOn && (
-        <PowerSwitchOverlay
-          onPowerOn={async (muted) => {
-            if (muted) setVolume(0.05);
-            await onPowerOn(muted);
-          }}
-        />
+        <PowerSwitchOverlay mission={mission} onBack={onBackHome} onPowerOn={onPowerOn} />
       )}
 
-      {/* Mission Switcher Strip */}
-      <div className="chassis-panel rounded-xl px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-1 rounded-md border border-[#324437] bg-[#162019] hover:bg-[#223026] px-2.5 py-1.5 text-xs text-[#c5d1c2] cursor-pointer mr-1"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            返回时间轴
-          </button>
-
-          {missions.map((m) => {
-            const active = activeMissionId === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => onSelectMission(m.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs cursor-pointer transition-all ${
-                  active
-                    ? 'border-[#d99b26] bg-[#292112] text-[#f5b942] font-bold shadow-[0_0_10px_rgba(217,155,38,0.18)]'
-                    : 'border-[#2d3e33] bg-[#141c16] text-[#9fb09d] hover:text-[#f2e8cf]'
-                }`}
-              >
-                <Radio className="h-3 w-3" />
-                <span>0{m.order} {m.title}</span>
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => onSelectMission(null)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs cursor-pointer transition-all ${
-              activeMissionId === null
-                ? 'border-[#39ff88]/60 bg-[#102619] text-[#39ff88] font-bold'
-                : 'border-[#2d3e33] bg-[#141c16] text-[#9fb09d] hover:text-[#f2e8cf]'
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            自由实训与明码
+      <div className="route-switch">
+        <select
+          aria-label="切换任务"
+          value={activeMissionId ?? ''}
+          onChange={(e) => onSelectMission(e.target.value || null)}
+        >
+          {missions.map((m) => (
+            <option key={m.id} value={m.id}>
+              0{m.order}　{m.title}
+            </option>
+          ))}
+          <option value="">自由发报</option>
+        </select>
+        <div>
+          {missions.map((m) => (
+            <button
+              key={m.id}
+              aria-pressed={activeMissionId === m.id}
+              onClick={() => onSelectMission(m.id)}
+            >
+              <span>0{m.order}</span>
+              {m.title}
+            </button>
+          ))}
+          <button aria-pressed={!mission} onClick={() => onSelectMission(null)}>
+            自由发报
           </button>
         </div>
+        <button
+          className="link-btn"
+          disabled={sessionEndedRef.current}
+          onClick={() => setPaused(true)}
+        >
+          <Pause size={15} />
+          暂停
+        </button>
       </div>
-
-      {/* Three-Column Vintage Radio Console */}
+      {paused && (
+        <dialog
+          className="brief"
+          aria-label="已暂停"
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onCancel={() => setPaused(false)}
+        >
+          <div className="brief-body">
+            <h2>电台已暂停</h2>
+            <p>已保留当前电文。{receiveOnly ? '继续后可重新播放来报。' : ''}</p>
+            <div className="cta">
+              <button className="primary" autoFocus onClick={() => setPaused(false)}>
+                <Play size={15} />
+                继续
+              </button>
+              <button onClick={onBackHome}>退出实训</button>
+            </div>
+          </div>
+        </dialog>
+      )}
       <RadioConsole
+        key={activeMissionId ?? 'free'}
+        received={received}
+        onReview={() => setResultOpen(true)}
         mission={mission}
         difficulty={difficulty}
         poweredOn={poweredOn}
@@ -765,7 +873,12 @@ export function Simulator({
         noiseLevel={noiseLevel}
         onChangeNoise={setNoiseLevel}
         isKeyDown={isKeyDown}
-        keyDisabled={keyDisabled}
+        keyDisabled={
+          keyDisabled ||
+          (mission?.mode === 'transmit_jamming' &&
+            difficulty === 'immersive' &&
+            !threatState?.signalLocked)
+        }
         keyDisabledReason={
           keyDisabled ? '蓄电池电量耗尽！请手摇发电至 15% 以上恢复发报。' : undefined
         }
@@ -787,13 +900,18 @@ export function Simulator({
         onChangeTuning={handleChangeTuning}
         freePracticeText={freePracticeText}
         onChangeFreePracticeText={(text) => {
+          if (busy && !window.confirm('更换目标将清空本次练习，是否继续？')) return;
           onChangeFreePracticeText(text);
-          handleClear();
+          resetSession();
         }}
         onPreviewFreeMorse={(text) => void playSequence(text, false)}
         onSubmit={() => evaluateSubmission()}
-        onRestart={resetSession}
-        onOpenMissionHistory={onOpenHistorian}
+        onRestart={() => {
+          if (!busy || window.confirm('重新开始将清空本次电文和计时，是否继续？')) resetSession();
+        }}
+        onOpenMissionHistory={() =>
+          unlockedMissionDocs.length ? onOpenDoc(unlockedMissionDocs[0].doc_id) : onOpenHistorian
+        }
         onRequestFreeCoach={() => void finalizeRun('free')}
         submitting={submitting}
       />
@@ -817,7 +935,7 @@ export function Simulator({
           }
         }}
         onLaunchDrill={(word) => {
-          setResultOpen(false);
+          resetSession();
           onLaunchDrill(word);
         }}
         onOpenDoc={onOpenDoc}

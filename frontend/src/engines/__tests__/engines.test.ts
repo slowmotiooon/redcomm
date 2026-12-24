@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  decodeTelegraphToChinese,
-  encodeChineseToTelegraph,
-} from '../../data/codebook';
+import { decodeTelegraphToChinese, encodeChineseToTelegraph } from '../../data/codebook';
+import { FALLBACK_DOCS } from '../../data/docsFallback';
 import { FALLBACK_MISSIONS } from '../../data/missions';
 import {
   classifyKeyDuration,
@@ -142,8 +140,8 @@ describe('threatEngine', () => {
     expect(state.battery).toBe(100);
     expect(state.powerOutages).toBe(0);
 
-    // 持续发报 7 秒应耗尽电量 (16%/s * 7 = 112%)
-    state = tickThreatState(state, mission2, 'immersive', 7, true);
+    // 持续发报 8 秒应耗尽电量 (13%/s * 8 = 104%)
+    state = tickThreatState(state, mission2, 'immersive', 8, true);
     expect(state.battery).toBe(0);
     expect(state.powerOutages).toBe(1);
 
@@ -197,4 +195,30 @@ describe('threatEngine', () => {
     expect(state.status).toBe('failed');
     expect(state.failReason).toContain('测向车');
   });
+});
+
+it('ships all archive entries offline and links every award to its mission', () => {
+  const ids = new Set(FALLBACK_DOCS.map((doc) => doc.doc_id));
+  expect(ids.size).toBe(25);
+  const awards = FALLBACK_MISSIONS.flatMap((m) => m.relatedDocIds);
+  expect(new Set(awards).size).toBe(12);
+  for (const m of FALLBACK_MISSIONS) {
+    for (const id of m.relatedDocIds) {
+      expect(FALLBACK_DOCS.find((doc) => doc.doc_id === id)?.mission_ids).toContain(m.id);
+    }
+  }
+});
+
+it('excludes time reading material or pausing from the mission duration', () => {
+  const stats = new TelemetryCollector();
+  stats.startSession(0);
+  stats.pause(1000);
+  expect(stats.getStats(3000).durationSec).toBe(1);
+  stats.resume(5000);
+  stats.pause(6000);
+  stats.resume(7000);
+  expect(stats.getStats(8000).durationSec).toBe(3);
+  stats.reset();
+  stats.startSession(9000);
+  expect(stats.getStats(10000).durationSec).toBe(1);
 });

@@ -1,14 +1,4 @@
-import {
-  Award,
-  BookOpen,
-  Cpu,
-  FileText,
-  Play,
-  Send,
-  Sparkles,
-  Square,
-  X,
-} from 'lucide-react';
+import { Award, BookOpen, Cpu, FileText, Play, Send, Sparkles, Square, X } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { streamHistorianChat } from '../services/api';
 import type {
@@ -79,7 +69,7 @@ function renderWithCitations(
           type="button"
           onClick={() => onOpenDoc(docId)}
           title={doc ? `查看史料：${doc.title}` : `查看史料 ${docId}`}
-          className="mx-0.5 inline-flex items-center gap-0.5 rounded border border-[#d99b26]/65 bg-[#2a2112] hover:bg-[#3a2d17] px-1.5 py-0.5 font-radio text-[10px] text-[#f5b942] align-baseline cursor-pointer transition-colors"
+          className="mx-0.5 inline-flex items-center gap-0.5 rounded border border-[var(--red)] bg-[#f3e6cd] hover:bg-[#edddc6] px-1.5 py-0.5 font-radio text-xs text-[var(--red)] align-baseline cursor-pointer transition-colors"
         >
           <FileText className="h-2.5 w-2.5" />
           {doc ? doc.title.slice(0, 8) : docId}
@@ -94,7 +84,7 @@ function renderWithCitations(
         {boldParts.map((bp, bi) => {
           if (bp.startsWith('**') && bp.endsWith('**')) {
             return (
-              <strong key={bi} className="font-bold text-[#f2e8cf]">
+              <strong key={bi} className="font-bold text-[var(--ink)]">
                 {bp.slice(2, -2)}
               </strong>
             );
@@ -182,16 +172,12 @@ export function AICoachDrawer({
         },
         onChunk: (delta) => {
           setMessages((prev) =>
-            prev.map((m, i) =>
-              i === assistantIndex ? { ...m, content: m.content + delta } : m,
-            ),
+            prev.map((m, i) => (i === assistantIndex ? { ...m, content: m.content + delta } : m)),
           );
         },
         onDone: ({ source, usedDocIds }) => {
           setMessages((prev) =>
-            prev.map((m, i) =>
-              i === assistantIndex ? { ...m, source, usedDocIds } : m,
-            ),
+            prev.map((m, i) => (i === assistantIndex ? { ...m, source, usedDocIds } : m)),
           );
           setStreaming(false);
           abortRef.current = null;
@@ -202,8 +188,7 @@ export function AICoachDrawer({
               i === assistantIndex
                 ? {
                     ...m,
-                    content:
-                      m.content || `抱歉，史料问答服务暂不可用：${msg}`,
+                    content: m.content || `抱歉，史料问答服务暂不可用：${msg}`,
                     source: 'fallback',
                   }
                 : m,
@@ -222,26 +207,26 @@ export function AICoachDrawer({
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
 
       <aside
-        className="relative z-10 w-full sm:w-[440px] h-full border-l border-[#3f5245] bg-[#141b16] shadow-[-12px_0_40px_rgba(0,0,0,0.6)] flex flex-col"
+        className="relative z-10 w-full sm:w-[440px] h-full border-l border-[var(--line)] bg-[#fffaf0] shadow-[-12px_0_40px_rgba(0,0,0,0.6)] flex flex-col"
         role="complementary"
         aria-label="AI 教官与史料问答抽屉"
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between border-b border-[#2e3d33] bg-[#111713] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-[var(--line)] bg-[#fffaf0] px-4 py-3">
           <div>
-            <h2 className="font-history text-base font-bold text-[#f2e8cf]">
+            <h2 className="font-history text-base font-bold text-[var(--ink)]">
               AI 通信教官 · 红色史料官
             </h2>
-            <p className="text-[11px] text-[#92a391]">
+            <p className="text-xs text-[#655645]">
               {activeMission
-                ? `当前联动：${activeMission.title}（${activeMission.date}）`
+                ? `当前关卡 · ${activeMission.title}（${activeMission.date}）`
                 : '全时期红色通信史料库检索'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#324437] bg-[#19231c] p-1.5 text-[#9ba898] hover:text-[#f2e8cf] cursor-pointer"
+            className="rounded-lg border border-[var(--line)] bg-[#fffaf0] p-1.5 text-[#655645] hover:text-[var(--ink)] cursor-pointer"
             aria-label="关闭抽屉"
           >
             <X className="h-4 w-4" />
@@ -249,14 +234,14 @@ export function AICoachDrawer({
         </div>
 
         {/* Tab Bar */}
-        <div className="grid grid-cols-2 border-b border-[#2e3d33] bg-[#101612] p-1.5 gap-1.5">
+        <div className="grid grid-cols-2 border-b border-[var(--line)] bg-[#fffaf0] p-1.5 gap-1.5">
           <button
             type="button"
             onClick={() => onChangeTab('coach')}
             className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium cursor-pointer transition-all ${
               tab === 'coach'
-                ? 'bg-[#253229] text-[#39ff88] border border-[#39ff88]/35'
-                : 'text-[#92a391] hover:text-[#eae3d2] border border-transparent'
+                ? 'bg-[#fffaf0] text-[var(--red)] border border-[var(--red)]'
+                : 'text-[#655645] hover:text-[var(--ink)] border border-transparent'
             }`}
           >
             <Award className="h-3.5 w-3.5" />
@@ -267,8 +252,8 @@ export function AICoachDrawer({
             onClick={() => onChangeTab('historian')}
             className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium cursor-pointer transition-all ${
               tab === 'historian'
-                ? 'bg-[#2a2214] text-[#f5b942] border border-[#d99b26]/40'
-                : 'text-[#92a391] hover:text-[#eae3d2] border border-transparent'
+                ? 'bg-[#fffaf0] text-[var(--red)] border border-[var(--red)]'
+                : 'text-[#655645] hover:text-[var(--ink)] border border-transparent'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
@@ -281,28 +266,28 @@ export function AICoachDrawer({
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {!latestDiagnosis ? (
               <div className="recessed-well rounded-xl p-6 text-center space-y-3 mt-6">
-                <Award className="h-10 w-10 text-[#d99b26]/70 mx-auto" />
-                <h3 className="font-history text-base font-bold text-[#f2e8cf]">
+                <Award className="h-10 w-10 text-[var(--red)] mx-auto" />
+                <h3 className="font-history text-base font-bold text-[var(--ink)]">
                   尚无最新报务遥测报告
                 </h3>
-                <p className="text-xs text-[#9ba898] leading-relaxed">
+                <p className="text-xs text-[#655645] leading-relaxed">
                   请先完成任意关卡，或在自由发报台拍发一段电文后点击“请求 AI 教官诊断”，
-                  教官将基于你的真实点划比、准确率与易混字符生成个性化训练处方。
+                  教官将基于你的真实划点比、准确率与易混字符生成个性化训练处方。
                 </p>
               </div>
             ) : (
               <>
                 <div className="recessed-well rounded-xl p-4 flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-[11px] text-[#92a391]">最近评定称号</div>
-                    <div className="font-history text-lg font-bold text-[#f2e8cf]">
+                    <div className="text-xs text-[#655645]">最近一次点评</div>
+                    <div className="font-history text-lg font-bold text-[var(--ink)]">
                       {latestDiagnosis.badge}
                     </div>
                     <span
-                      className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-radio ${
+                      className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-radio ${
                         latestDiagnosis.source === 'llm'
-                          ? 'bg-[#102719] text-[#39ff88]'
-                          : 'bg-[#251e10] text-[#f5b942]'
+                          ? 'bg-[#f3e6cd] text-[var(--red)]'
+                          : 'bg-[#f3e6cd] text-[var(--red)]'
                       }`}
                     >
                       {latestDiagnosis.source === 'llm' ? (
@@ -313,36 +298,36 @@ export function AICoachDrawer({
                       ) : (
                         <>
                           <Cpu className="h-2.5 w-2.5" />
-                          离线规则引擎兜底
+                          本地点评
                         </>
                       )}
                     </span>
                   </div>
-                  <div className="h-16 w-16 rounded-full border-3 border-[#d99b26] bg-[#19211b] flex flex-col items-center justify-center shrink-0">
-                    <span className="font-radio text-xl font-bold text-[#f5b942] leading-none">
+                  <div className="h-16 w-16 rounded-full border-3 border-[var(--red)] bg-[#fffaf0] flex flex-col items-center justify-center shrink-0">
+                    <span className="font-radio text-xl font-bold text-[var(--red)] leading-none">
                       {latestDiagnosis.score}
                     </span>
-                    <span className="font-radio text-[9px] text-[#92a391]">分</span>
+                    <span className="font-radio text-[9px] text-[#655645]">分</span>
                   </div>
                 </div>
 
                 {latestTelemetry && (
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="recessed-well rounded-lg p-2">
-                      <div className="text-[10px] text-[#8d9e8b]">准确率</div>
-                      <div className="font-radio text-sm font-bold text-[#39ff88]">
+                      <div className="text-xs text-[#655645]">准确率</div>
+                      <div className="font-radio text-sm font-bold text-[var(--red)]">
                         {Math.round(latestTelemetry.accuracy * 100)}%
                       </div>
                     </div>
                     <div className="recessed-well rounded-lg p-2">
-                      <div className="text-[10px] text-[#8d9e8b]">速率</div>
-                      <div className="font-radio text-sm font-bold text-[#f5b942]">
+                      <div className="text-xs text-[#655645]">速率</div>
+                      <div className="font-radio text-sm font-bold text-[var(--red)]">
                         {latestTelemetry.wpm > 0 ? `${latestTelemetry.wpm}` : 'RX'}
                       </div>
                     </div>
                     <div className="recessed-well rounded-lg p-2">
-                      <div className="text-[10px] text-[#8d9e8b]">点划比</div>
-                      <div className="font-radio text-sm font-bold text-[#eae3d2]">
+                      <div className="text-xs text-[#655645]">划点比</div>
+                      <div className="font-radio text-sm font-bold text-[var(--ink)]">
                         {latestTelemetry.dashToDotRatio > 0
                           ? latestTelemetry.dashToDotRatio.toFixed(2)
                           : '—'}
@@ -352,13 +337,13 @@ export function AICoachDrawer({
                 )}
 
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold text-[#d99b26]">诊断要点</h4>
+                  <h4 className="text-xs font-bold text-[var(--red)]">诊断要点</h4>
                   {latestDiagnosis.diagnosis.map((item, i) => (
                     <div
                       key={i}
-                      className="rounded-lg border border-[#2c3d31] bg-[#18211b] p-3 text-xs text-[#e0d8c6] leading-relaxed"
+                      className="rounded-lg border border-[var(--line)] bg-[#fffaf0] p-3 text-xs text-[#655645] leading-relaxed"
                     >
-                      <span className="font-radio text-[#39ff88] mr-1.5">0{i + 1}.</span>
+                      <span className="font-radio text-[var(--red)] mr-1.5">0{i + 1}.</span>
                       {item}
                     </div>
                   ))}
@@ -366,22 +351,22 @@ export function AICoachDrawer({
 
                 {latestDiagnosis.drills.length > 0 && (
                   <div className="space-y-2">
-                    <h4 className="text-xs font-bold text-[#d99b26]">靶向强化训练</h4>
+                    <h4 className="text-xs font-bold text-[var(--red)]">靶向强化训练</h4>
                     {latestDiagnosis.drills.map((drill, i) => (
                       <div
                         key={`${drill.word}-${i}`}
                         className="recessed-well rounded-lg p-3 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
-                          <div className="font-radio text-sm font-bold tracking-widest text-[#39ff88]">
+                          <div className="font-radio text-sm font-bold tracking-widest text-[var(--red)]">
                             {drill.word}
                           </div>
-                          <p className="text-[11px] text-[#95a694] truncate">{drill.reason}</p>
+                          <p className="text-xs text-[#655645] truncate">{drill.reason}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => onLaunchDrill(drill.word)}
-                          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#d99b26]/55 bg-[#282012] hover:bg-[#382d18] px-2.5 py-1.5 text-[11px] text-[#f5b942] cursor-pointer"
+                          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[var(--red)] bg-[#fffaf0] hover:bg-[#edddc6] px-2.5 py-1.5 text-xs text-[var(--red)] cursor-pointer"
                         >
                           <Play className="h-3 w-3 fill-current" />
                           载入
@@ -391,7 +376,7 @@ export function AICoachDrawer({
                   </div>
                 )}
 
-                <div className="rounded-xl border border-[#c9ba96]/35 bg-[#f2e8cf] text-[#1f241e] p-3.5 text-xs font-history leading-relaxed">
+                <div className="rounded-xl border border-[var(--line)] bg-[#fffaf0] text-[var(--ink)] p-3.5 text-xs font-history leading-relaxed">
                   “{latestDiagnosis.historyComment}”
                 </div>
               </>
@@ -404,17 +389,17 @@ export function AICoachDrawer({
               {/* Starter Suggestions */}
               {messages.length === 0 && (
                 <div className="space-y-3">
-                  <div className="rounded-xl border border-[#d99b26]/30 bg-[#1e1d15] p-3.5 text-xs text-[#d6ccb4] leading-relaxed">
+                  <div className="rounded-xl border border-[var(--red)] bg-[#fffaf0] p-3.5 text-xs text-[#655645] leading-relaxed">
                     您好！我是红色通信史料官。所有回答均基于馆藏权威史料检索生成，并附可点击溯源引用编号；若史料未收录将如实告知，绝不杜撰。
                   </div>
                   <div className="space-y-1.5">
-                    <div className="text-[11px] text-[#92a391]">推荐追问：</div>
+                    <div className="text-xs text-[#655645]">推荐追问：</div>
                     {suggestions.map((q) => (
                       <button
                         key={q}
                         type="button"
                         onClick={() => void askQuestion(q)}
-                        className="w-full text-left rounded-lg border border-[#2f4034] bg-[#18211b] hover:border-[#d99b26]/55 hover:bg-[#222c23] px-3 py-2 text-xs text-[#e5dcc9] cursor-pointer transition-colors"
+                        className="w-full text-left rounded-lg border border-[var(--line)] bg-[#fffaf0] hover:border-[var(--red)] hover:bg-[#edddc6] px-3 py-2 text-xs text-[#655645] cursor-pointer transition-colors"
                       >
                         “{q}”
                       </button>
@@ -427,15 +412,13 @@ export function AICoachDrawer({
               {messages.map((msg, idx) => (
                 <div
                   key={idx}
-                  className={`flex flex-col ${
-                    msg.role === 'user' ? 'items-end' : 'items-start'
-                  }`}
+                  className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
                 >
                   <div
                     className={`max-w-[92%] rounded-xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-[#2a382e] border border-[#3f5245] text-[#f2e8cf]'
-                        : 'bg-[#1a221c] border border-[#2f4034] text-[#e2dac8]'
+                        ? 'bg-[#fffaf0] border border-[var(--line)] text-[var(--ink)]'
+                        : 'bg-[#fffaf0] border border-[var(--line)] text-[#655645]'
                     }`}
                   >
                     {msg.role === 'assistant' ? (
@@ -443,7 +426,7 @@ export function AICoachDrawer({
                         {msg.content ? (
                           renderWithCitations(msg.content, docLookup, onOpenDoc)
                         ) : (
-                          <span className="text-[#8f9f8d] animate-pulse">正在检索红色史料库…</span>
+                          <span className="text-[#655645] animate-pulse">正在检索红色史料库…</span>
                         )}
                       </>
                     ) : (
@@ -461,7 +444,7 @@ export function AICoachDrawer({
                               key={doc.doc_id}
                               type="button"
                               onClick={() => onOpenDoc(doc.doc_id)}
-                              className="inline-flex items-center gap-1 rounded border border-[#d99b26]/40 bg-[#231d12] hover:bg-[#312817] px-2 py-0.5 text-[10px] text-[#f5b942] cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--red)] bg-[#fffaf0] hover:bg-[#edddc6] px-2 py-0.5 text-xs text-[var(--red)] cursor-pointer transition-colors"
                             >
                               <BookOpen className="h-2.5 w-2.5" />
                               {doc.title}
@@ -469,15 +452,15 @@ export function AICoachDrawer({
                           ))}
                         </div>
                       )}
-                      <div className="flex items-center gap-1 text-[10px] font-radio text-[#7f917f]">
+                      <div className="flex items-center gap-1 text-xs font-radio text-[#655645]">
                         {msg.source === 'llm' ? (
                           <>
-                            <Sparkles className="h-2.5 w-2.5 text-[#39ff88]" />
+                            <Sparkles className="h-2.5 w-2.5 text-[var(--red)]" />
                             大模型 RAG 生成
                           </>
                         ) : (
                           <>
-                            <Cpu className="h-2.5 w-2.5 text-[#d99b26]" />
+                            <Cpu className="h-2.5 w-2.5 text-[var(--red)]" />
                             离线史料库兜底
                           </>
                         )}
@@ -495,21 +478,21 @@ export function AICoachDrawer({
                 e.preventDefault();
                 void askQuestion(input);
               }}
-              className="border-t border-[#2e3d33] bg-[#111713] p-3 flex items-center gap-2"
+              className="border-t border-[var(--line)] bg-[#fffaf0] p-3 flex items-center gap-2"
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="输入想了解的党史通信问题…"
-                className="flex-1 rounded-lg border border-[#3a4b3e] bg-[#0c120e] px-3 py-2 text-xs text-[#f2e8cf] placeholder:text-[#667867] focus:border-[#d99b26] focus:outline-none"
+                className="flex-1 rounded-lg border border-[var(--line)] bg-[#fffaf0] px-3 py-2 text-xs text-[var(--ink)] placeholder:text-[#655645] focus:border-[var(--red)] focus:outline-none"
                 disabled={streaming}
               />
               {streaming ? (
                 <button
                   type="button"
                   onClick={stopStreaming}
-                  className="rounded-lg border border-[#d64545]/60 bg-[#3a1919] px-3 py-2 text-xs text-[#ff9999] flex items-center gap-1 cursor-pointer"
+                  className="rounded-lg border border-[var(--red)] bg-[#fffaf0] px-3 py-2 text-xs text-[#655645] flex items-center gap-1 cursor-pointer"
                 >
                   <Square className="h-3.5 w-3.5 fill-current" />
                   停止
