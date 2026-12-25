@@ -1,0 +1,28 @@
+<view wx:if="{{open && doc}}" class="modal-mask" catchtap="onClose">
+  <view class="modal-card card" catchtap="noop">
+    <view class="modal-header">
+      <view class="modal-meta">
+        <text class="meta-badge">{{doc.period}}</text>
+        <text class="meta-cat">{{doc.category}}</text>
+      </view>
+      <view class="close-btn" bindtap="onClose">✕</view>
+    </view>
+
+    <scroll-view scroll-y class="modal-body">
+      <view class="doc-title font-history">{{doc.title}}</view>
+      <view class="doc-id font-radio">档案编号：{{doc.doc_id}}</view>
+      <view class="doc-content">{{doc.content}}</view>
+
+      <view wx:if="{{doc.keywords && doc.keywords.length}}" class="keyword-row">
+        <text wx:for="{{doc.keywords}}" wx:key="*this" class="keyword-tag">{{item}}</text>
+      </view>
+
+      <view class="doc-source">文献来源：{{doc.source}}</view>
+    </scroll-view>
+
+    <view class="modal-footer">
+      <button class="btn-outline" bindtap="onClose">关闭</button>
+      <button class="btn-primary" bindtap="onJump">在史料馆查看</button>
+    </view>
+  </view>
+</view>

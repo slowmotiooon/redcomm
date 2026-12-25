@@ -1,0 +1,50 @@
+<view class="crt-screen {{isJamming ? 'has-spectrum' : ''}}">
+  <canvas id="crtCanvas" type="2d" class="crt-canvas" />
+
+  <view class="crt-hud font-radio">
+    <view class="crt-left">
+      <text class="crt-pill">CW {{freqHzRound}} Hz</text>
+      <view class="crt-pill snr-{{snrLevel}}">
+        <view class="signal-bars">
+          <view
+            wx:for="{{bars}}"
+            wx:key="index"
+            class="bar {{item.lit ? 'lit' : ''}}"
+            style="height: {{item.h}}rpx;"
+          />
+        </view>
+        <text>SNR {{snrPct}}%</text>
+      </view>
+    </view>
+    <text class="crt-pill {{modeCls}}">{{modeLabel}}</text>
+  </view>
+
+  <view wx:if="{{isJamming}}" class="spectrum-box font-radio">
+    <view class="spectrum-row">
+      <text>{{freqMinText}} MHz</text>
+      <text class="spectrum-status">
+        {{currentFreqText}} MHz · {{signalLocked ? '信道已锁定' : '存在阻塞干扰'}}
+      </text>
+      <text>{{freqMaxText}} MHz</text>
+    </view>
+
+    <view class="spectrum-track">
+      <view class="jam-halo" style="left: {{jamPct}}%;" />
+      <view class="jam-peak" style="left: {{jamPct}}%;" />
+      <view
+        wx:if="{{difficulty === 'immersive'}}"
+        class="clear-window"
+        style="left: {{clearPct}}%;"
+      />
+      <view class="tune-needle" style="left: {{needlePct}}%;" />
+    </view>
+
+    <view class="spectrum-legend">
+      <text class="legend-jam">▲ 敌台干扰 {{jammingFreqText}} MHz</text>
+      <text wx:if="{{difficulty === 'immersive'}}" class="legend-clear">
+        ▓ 清晰窗口 {{clearFreqText}} MHz
+      </text>
+      <text wx:else class="legend-pro">专业模式：听音辨析净空频点</text>
+    </view>
+  </view>
+</view>

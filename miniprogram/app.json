@@ -1,0 +1,43 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/simulator/index",
+    "pages/archive/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#f8f3e8",
+    "navigationBarTitleText": "永不消逝的电波",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f8f3e8",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#715f4c",
+    "selectedColor": "#ac271c",
+    "backgroundColor": "#fffaf0",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "历史航线",
+        "iconPath": "assets/tab-home.png",
+        "selectedIconPath": "assets/tab-home-active.png"
+      },
+      {
+        "pagePath": "pages/simulator/index",
+        "text": "电台实训",
+        "iconPath": "assets/tab-radio.png",
+        "selectedIconPath": "assets/tab-radio-active.png"
+      },
+      {
+        "pagePath": "pages/archive/index",
+        "text": "史料馆",
+        "iconPath": "assets/tab-archive.png",
+        "selectedIconPath": "assets/tab-archive-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

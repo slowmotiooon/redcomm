@@ -1,0 +1,16 @@
+{
+  "name": "redcomm-miniprogram",
+  "version": "0.1.0",
+  "private": true,
+  "description": "《永不消逝的电波》微信小程序端（原生 TypeScript + WXML + WXSS）",
+  "scripts": {
+    "sync-kb": "node scripts/sync-kb.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "^4.0.1",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
+  }
+}

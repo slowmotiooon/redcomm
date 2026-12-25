@@ -1,0 +1,110 @@
+/* 全局复古革命纸张主题样式 */
+page {
+  --ink: #29251e;
+  --red: #ac271c;
+  --red-dark: #8c1d14;
+  --paper: #f8f3e8;
+  --sheet: #fffaf0;
+  --line: #d5c8b0;
+  --muted: #715f4c;
+  --crt-bg: #302922;
+  --crt-amber: #ffcf83;
+  --crt-warn: #ffae71;
+
+  background-color: #f8f3e8;
+  color: #29251e;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+view,
+text,
+scroll-view,
+input,
+button {
+  box-sizing: border-box;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  line-height: 1.4;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+button::after {
+  border: none;
+}
+
+.font-history {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, serif;
+}
+
+.font-radio {
+  font-family: Menlo, Monaco, Consolas, 'Courier New', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  background-color: #fffaf0;
+  border: 2rpx solid #d5c8b0;
+  border-radius: 16rpx;
+  box-shadow: 0 6rpx 18rpx rgba(113, 73, 16, 0.06);
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+  color: #ac271c;
+  font-size: 24rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 18rpx 32rpx;
+  border-radius: 12rpx;
+  background-color: #ac271c;
+  color: #fff9ed;
+  font-weight: 600;
+  font-size: 28rpx;
+}
+
+.btn-primary-hover {
+  background-color: #8c1d14;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 16rpx 28rpx;
+  border-radius: 12rpx;
+  background-color: #fffaf0;
+  border: 2rpx solid #d5c8b0;
+  color: #29251e;
+  font-weight: 600;
+  font-size: 26rpx;
+}
+
+.btn-disabled {
+  opacity: 0.45;
+}
+
+.credit-footer {
+  text-align: center;
+  padding: 36rpx 0 48rpx;
+  font-size: 22rpx;
+  color: #715f4c;
+  letter-spacing: 4rpx;
+}

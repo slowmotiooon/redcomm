@@ -1,0 +1,168 @@
+.archive-page {
+  height: 100vh;
+}
+
+.archive-inner {
+  padding: 28rpx 26rpx 40rpx;
+}
+
+.shelf-head {
+  margin-top: 10rpx;
+  margin-bottom: 22rpx;
+}
+
+.shelf-title {
+  font-size: 46rpx;
+  font-weight: 900;
+  color: #29251e;
+}
+
+.shelf-stat {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #715f4c;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 16rpx 22rpx;
+  margin-bottom: 20rpx;
+}
+
+.search-icon {
+  font-size: 32rpx;
+  color: #715f4c;
+}
+
+.search-input {
+  flex: 1;
+  font-size: 27rpx;
+  color: #29251e;
+}
+
+.clear-btn {
+  padding: 4rpx 10rpx;
+  color: #715f4c;
+  font-size: 26rpx;
+}
+
+.cat-scroll {
+  width: 100%;
+  white-space: nowrap;
+  margin-bottom: 24rpx;
+}
+
+.cat-list {
+  display: inline-flex;
+  gap: 12rpx;
+  padding-bottom: 6rpx;
+}
+
+.cat-pill {
+  display: inline-block;
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid #d5c8b0;
+  background-color: #fffaf0;
+  color: #655645;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.cat-pill.active {
+  background-color: #ac271c;
+  border-color: #ac271c;
+  color: #fff9ed;
+}
+
+.empty-tip {
+  text-align: center;
+  padding: 60rpx 20rpx;
+  color: #715f4c;
+  font-size: 26rpx;
+}
+
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22rpx;
+}
+
+.doc-card {
+  padding: 26rpx;
+}
+
+.doc-card.marked {
+  border-color: #ac271c;
+  box-shadow: 0 0 0 4rpx rgba(172, 39, 28, 0.22);
+}
+
+.doc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10rpx;
+}
+
+.doc-period {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #ac271c;
+}
+
+.doc-lit {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #ac271c;
+  background-color: #f3e6cd;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.doc-title {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #29251e;
+  margin-bottom: 12rpx;
+}
+
+.doc-content {
+  font-size: 27rpx;
+  line-height: 1.8;
+  color: #463a2e;
+  margin-bottom: 16rpx;
+}
+
+.doc-keywords {
+  font-size: 22rpx;
+  color: #8a7863;
+  margin-bottom: 18rpx;
+}
+
+.doc-footer {
+  padding-top: 16rpx;
+  border-top: 2rpx dashed #e4d8c3;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.doc-source {
+  font-size: 22rpx;
+  color: #715f4c;
+}
+
+.mission-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.mission-btn {
+  padding: 10rpx 20rpx;
+  font-size: 23rpx;
+  color: #ac271c;
+  border-color: #ac271c;
+}

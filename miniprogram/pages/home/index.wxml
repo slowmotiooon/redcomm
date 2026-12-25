@@ -1,0 +1,69 @@
+<view class="home-page">
+  <!-- Hero Poster -->
+  <view class="poster">
+    <image class="poster-bg" src="/assets/radio.jpg" mode="aspectFill" />
+    <view class="poster-shade" />
+    <view class="poster-content">
+      <view class="kicker">1919 — 1949 · 革命通信史</view>
+      <view class="hero-title font-history">
+        永不消逝的<text class="hero-em">电波</text>
+      </view>
+      <view class="hero-desc">
+        从龙冈的半部电台，到上海的秘密阁楼。化身报务员，用摩尔斯电码重走红色通信之路。
+      </view>
+      <view class="cta-row">
+        <button class="btn-primary cta-main" hover-class="btn-primary-hover" bindtap="onStartPrimary">
+          ★ {{primaryLabel}} →
+        </button>
+        <button class="btn-outline cta-sub" bindtap="onStartFreePractice">自由发报</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Historical Route Section -->
+  <view class="route-section">
+    <view class="route-head">
+      <view class="route-title-wrap">
+        <text class="route-star">★</text>
+        <text class="route-title font-history">历史航线</text>
+      </view>
+      <view class="progress-wrap">
+        <text class="progress-label">通关进度</text>
+        <text class="progress-num font-radio">{{doneCount}} / {{totalCount}}</text>
+      </view>
+    </view>
+
+    <view class="progress-segments">
+      <view
+        wx:for="{{missionCards}}"
+        wx:key="id"
+        class="seg {{item.complete ? 'filled' : ''}}"
+      />
+    </view>
+
+    <view class="mission-list">
+      <view
+        wx:for="{{missionCards}}"
+        wx:key="id"
+        class="mission-card card"
+        data-id="{{item.id}}"
+        bindtap="onTapMission"
+      >
+        <view class="card-cover">
+          <image class="cover-img" src="{{item.image}}" mode="aspectFill" />
+          <view class="cover-stamp">{{item.year}} · {{item.place}}</view>
+          <view wx:if="{{item.complete}}" class="done-badge">✓ 已通关</view>
+        </view>
+        <view class="card-caption">
+          <view class="caption-left">
+            <view class="card-title font-history">{{item.title}}</view>
+            <view class="card-action">第 {{item.order}} 关 · {{item.action}}</view>
+          </view>
+          <text class="card-arrow">→</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="credit-footer">1919 — 1949 ★ 致敬红色通信先辈</view>
+</view>

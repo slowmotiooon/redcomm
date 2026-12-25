@@ -1,0 +1,8 @@
+{
+  "description": "项目私有配置文件。修改后不会影响团队默认配置，调试阶段默认关闭合法域名校验。",
+  "projectname": "redcomm-miniprogram",
+  "setting": {
+    "compileHotReLoad": true,
+    "urlCheck": false
+  }
+}

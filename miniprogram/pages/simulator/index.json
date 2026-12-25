@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "电台实训工作台",
+  "disableScroll": false,
+  "usingComponents": {
+    "oscilloscope": "/components/oscilloscope/index",
+    "coach-drawer": "/components/coach-drawer/index",
+    "doc-modal": "/components/doc-modal/index",
+    "result-modal": "/components/result-modal/index"
+  }
+}

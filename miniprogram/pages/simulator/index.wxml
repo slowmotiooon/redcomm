@@ -1,0 +1,539 @@
+<view class="sim-page">
+  <!-- First-entry Audio Unlock Overlay -->
+  <view wx:if="{{!poweredOn}}" class="power-mask">
+    <view class="power-card card">
+      <view class="kicker">短波电台通电自检</view>
+      <view class="power-title font-history">准备接通电台电源</view>
+      <view class="power-desc">
+        小程序端需通过一次点击解锁短波合成音频。推荐开启有声模式体验真实 CW 摩斯点划与短波底噪。
+      </view>
+      <button
+        class="btn-primary power-btn"
+        hover-class="btn-primary-hover"
+        data-muted="0"
+        bindtap="onPowerOnTap"
+      >
+        ● 接通电源（有声体验）
+      </button>
+      <button class="btn-outline power-btn" data-muted="1" bindtap="onPowerOnTap">
+        静音进入（无声练习）
+      </button>
+    </view>
+  </view>
+
+  <!-- Mission Switcher Bar -->
+  <scroll-view scroll-x class="mission-bar" enable-flex>
+    <view class="mission-bar-inner">
+      <view
+        wx:for="{{missions}}"
+        wx:key="id"
+        class="m-pill {{activeMissionId === item.id ? 'active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectMissionPill"
+      >
+        <text class="m-num font-radio">0{{item.order}}</text>
+        <text>{{item.title}}</text>
+      </view>
+      <view
+        class="m-pill {{activeMissionId === '' ? 'active' : ''}}"
+        data-id=""
+        bindtap="onSelectMissionPill"
+      >
+        <text>自由发报</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- Toolbar: Difficulty / Pause / Volume / AI Drawer -->
+  <view class="toolbar">
+    <view class="tool-left">
+      <view class="tool-chip" bindtap="onToggleDifficulty">
+        难度：{{difficulty === 'immersive' ? '沉浸' : '专业'}}
+      </view>
+      <view class="tool-chip" bindtap="onToggleMute">
+        {{volume > 0 ? '🔊 有声' : '🔇 静音'}}
+      </view>
+      <view
+        wx:if="{{mission && threatState && threatState.status === 'running'}}"
+        class="tool-chip {{paused ? 'chip-warn' : ''}}"
+        bindtap="onTogglePause"
+      >
+        {{paused ? '▶ 继续' : '⏸ 暂停'}}
+      </view>
+    </view>
+
+    <view class="tool-right">
+      <view class="tool-chip chip-red" data-tab="historian" bindtap="onOpenCoachDrawer">
+        史料官
+      </view>
+      <view class="tool-chip chip-red" data-tab="coach" bindtap="onOpenCoachDrawer">
+        教官
+        <view wx:if="{{hasUnreadDiagnosis}}" class="red-dot" />
+      </view>
+    </view>
+  </view>
+
+  <!-- Main Content -->
+  <view class="sim-body">
+    <!-- Compact Mission Dossier -->
+    <view class="dossier card">
+      <view class="dossier-head" bindtap="onToggleHistoryDetail">
+        <image class="dossier-thumb" src="{{missionImage}}" mode="aspectFill" />
+        <view class="dossier-meta">
+          <view class="dossier-kicker">
+            {{mission ? ('第 ' + mission.order + ' 关 · ' + mission.date + ' · ' + mission.location) : '短波电台 · 自由实训'}}
+          </view>
+          <view class="dossier-title font-history">
+            {{mission ? mission.title : '报务练习室'}}
+          </view>
+          <view class="dossier-tip">{{missionInstruction}}</view>
+        </view>
+      </view>
+      <view wx:if="{{showHistoryDetail && mission}}" class="dossier-detail">
+        <view class="detail-text">{{mission.historicalContext}}</view>
+        <view class="detail-actions">
+          <button
+            class="btn-outline mini-action"
+            data-tab="historian"
+            bindtap="onOpenCoachDrawer"
+          >
+            询问本关史料
+          </button>
+        </view>
+      </view>
+      <view wx:if="{{mission}}" class="dossier-toggle" bindtap="onToggleHistoryDetail">
+        {{showHistoryDetail ? '▲ 收起历史背景' : '▼ 展开本关历史背景'}}
+      </view>
+    </view>
+
+    <!-- Free Practice Target & Chinese 4-Digit Codebook -->
+    <view wx:if="{{!mission}}" class="free-box card">
+      <view class="free-tabs">
+        <view
+          class="free-tab {{freeTab === 'ascii' ? 'active' : ''}}"
+          data-tab="ascii"
+          bindtap="onSwitchFreeTab"
+        >
+          英文/数字电文
+        </view>
+        <view
+          class="free-tab {{freeTab === 'chinese' ? 'active' : ''}}"
+          data-tab="chinese"
+          bindtap="onSwitchFreeTab"
+        >
+          中文四码电报本
+        </view>
+      </view>
+
+      <view wx:if="{{freeTab === 'ascii'}}" class="free-panel">
+        <view class="free-input-row">
+          <input
+            class="free-input font-radio"
+            value="{{freePracticeText}}"
+            placeholder="输入字母或数字，如 RED ARMY"
+            bindinput="onFreeTargetInput"
+          />
+          <button class="btn-outline mini-action" bindtap="onPreviewFreeMorse">试听</button>
+        </view>
+      </view>
+
+      <view wx:else class="free-panel">
+        <view class="preset-row">
+          <view
+            wx:for="{{presetPhrases}}"
+            wx:key="*this"
+            class="preset-chip"
+            data-phrase="{{item}}"
+            bindtap="onTapChinesePreset"
+          >
+            {{item}}
+          </view>
+        </view>
+        <input
+          class="free-input"
+          value="{{chineseInput}}"
+          placeholder="输入红色常用汉字（最多8字）"
+          bindinput="onChineseInput"
+        />
+        <view class="codebook-grid">
+          <view wx:for="{{encodedChinese}}" wx:key="index" class="cb-tile">
+            <text class="cb-char font-history">{{item.char}}</text>
+            <text class="cb-code font-radio {{item.code ? '' : 'missing'}}">
+              {{item.code || '未收录'}}
+            </text>
+          </view>
+        </view>
+        <button
+          class="btn-primary load-cb-btn {{encodedDigitsTarget ? '' : 'btn-disabled'}}"
+          disabled="{{!encodedDigitsTarget}}"
+          bindtap="onLoadChineseTarget"
+        >
+          载入四码「{{encodedDigitsTarget || '—'}}」去发报
+        </button>
+      </view>
+    </view>
+
+    <!-- Workbench Card -->
+    <view class="workbench card">
+      <!-- Mission HUD Header -->
+      <view class="hud-row">
+        <view class="hud-title font-history">
+          {{receiveOnly ? '听音抄报' : (mission ? '电键发报' : '自由发报')}}
+        </view>
+        <view wx:if="{{mission}}" class="countdown font-radio {{timerUrgent ? 'urgent' : ''}}">
+          <text class="cd-state">
+            {{threatState.status === 'idle' ? '待开始' : (threatState.status === 'running' ? '剩余' : '结束')}}
+          </text>
+          <text class="cd-val">{{timerText}}</text>
+        </view>
+      </view>
+
+      <!-- Mission 2 (Power) or Mission 4 (Stealth) Special Meter -->
+      <view
+        wx:if="{{mission && threatState && (mission.mode === 'transmit_power' || mission.mode === 'transmit_stealth')}}"
+        class="special-box"
+      >
+        <view class="special-main">
+          <view class="special-row">
+            <text class="special-label">
+              {{mission.mode === 'transmit_power' ? '⚡ 电池电量' : '👁 测向暴露度'}} {{hudLevel}}%
+            </text>
+            <text class="special-hint">
+              {{mission.mode === 'transmit_power' ? ('每次 +' + mission.mechanics.crankChargePerTap + '%') : (hudLevel >= 70 ? '危险！松键冷却' : '松开电键降低暴露度')}}
+            </text>
+          </view>
+          <view class="meter-track">
+            <view
+              class="meter-fill {{mission.mode === 'transmit_stealth' && hudLevel >= 70 ? 'danger' : ''}}"
+              style="width: {{hudLevel}}%;"
+            />
+          </view>
+        </view>
+        <button
+          wx:if="{{mission.mode === 'transmit_power'}}"
+          class="btn-primary crank-btn"
+          hover-class="btn-primary-hover"
+          bindtap="onHandCrank"
+        >
+          ⚡ 手摇发电
+        </button>
+      </view>
+
+      <!-- Mission 3 (Jamming) Frequency & Bandwidth Tuning -->
+      <view
+        wx:if="{{mission && threatState && mission.mode === 'transmit_jamming'}}"
+        class="tuning-box"
+      >
+        <view class="tune-row">
+          <text class="tune-label">调谐频率</text>
+          <text class="tune-val font-radio">{{currentFreqText}} MHz</text>
+        </view>
+        <slider
+          min="{{freqSliderMin}}"
+          max="{{freqSliderMax}}"
+          step="5"
+          value="{{freqSliderVal}}"
+          activeColor="#ac271c"
+          block-size="20"
+          bindchanging="onFreqChanging"
+          bindchange="onFreqChanging"
+        />
+
+        <view class="tune-row">
+          <text class="tune-label">滤波带宽</text>
+          <text class="tune-val font-radio">{{threatState.filterBandwidthHz}} Hz</text>
+        </view>
+        <slider
+          min="{{bwMin}}"
+          max="{{bwMax}}"
+          step="25"
+          value="{{threatState.filterBandwidthHz}}"
+          activeColor="#ac271c"
+          block-size="20"
+          bindchanging="onBwChanging"
+          bindchange="onBwChanging"
+        />
+
+        <view class="lock-status {{threatState.signalLocked ? 'locked' : ''}}">
+          {{threatState.signalLocked ? '✓ 信道已锁定，可以拍发呼号' : (difficulty === 'immersive' ? ('建议调至 ' + clearFreqText + ' MHz，带宽 600–900 Hz') : '请听音辨析净空频点以锁定信道')}}
+        </view>
+      </view>
+
+      <!-- CRT Oscilloscope -->
+      <oscilloscope
+        freqHz="{{pitchHz}}"
+        snr="{{oscSnr}}"
+        mode="{{oscMode}}"
+        poweredOn="{{poweredOn && !paused}}"
+        isJamming="{{mission && mission.mode === 'transmit_jamming'}}"
+        difficulty="{{difficulty}}"
+        freqMinMhz="{{freqMinMhz}}"
+        freqMaxMhz="{{freqMaxMhz}}"
+        currentFreqMhz="{{threatState ? threatState.currentFreqMhz : 7.15}}"
+        jammingFreqMhz="{{threatState ? threatState.jammingFreqMhz : 7.12}}"
+        clearFreqMhz="{{threatState ? threatState.clearFreqMhz : 7.24}}"
+        signalLocked="{{threatState ? threatState.signalLocked : true}}"
+      />
+
+      <!-- Paper Tape -->
+      <view class="paper-tape">
+        <view class="tape-head">
+          <text class="tape-title">
+            {{receiveOnly ? '抄收记录' : '目标电文'}} {{decodedText.length}} / {{targetText.length}}
+          </text>
+          <view class="tape-tools">
+            <button
+              class="tape-btn {{hasInput ? '' : 'btn-disabled'}}"
+              disabled="{{!hasInput}}"
+              bindtap="onBackspace"
+            >
+              ⌫ 退格
+            </button>
+            <button
+              class="tape-btn {{hasInput ? '' : 'btn-disabled'}}"
+              disabled="{{!hasInput}}"
+              bindtap="onClearTape"
+            >
+              清空
+            </button>
+          </view>
+        </view>
+
+        <scroll-view scroll-x class="tape-scroll" enable-flex>
+          <view class="tape-letters">
+            <view wx:for="{{tiles}}" wx:key="index" class="letter-tile {{item.state}}">
+              <text class="tile-char font-radio">{{item.symbol}}</text>
+              <text wx:if="{{difficulty === 'immersive'}}" class="tile-morse font-radio">
+                {{item.morseHint}}
+              </text>
+              <text wx:if="{{item.mismatchActual}}" class="tile-err">
+                译 {{item.mismatchActual}}
+              </text>
+            </view>
+          </view>
+        </scroll-view>
+
+        <view wx:if="{{!receiveOnly}}" class="feedback-bar">
+          <text class="live-buf font-radio">{{liveBufferMarks}}</text>
+          <text class="feedback-msg">{{feedbackText}}</text>
+        </view>
+      </view>
+
+      <!-- Speed Presets & Morse Reference Toggle -->
+      <view class="speed-row">
+        <view class="speed-group">
+          <view
+            wx:for="{{speedOptions}}"
+            wx:key="key"
+            class="speed-pill {{speedPreset === item.key ? 'active' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onSelectSpeed"
+          >
+            {{item.label}}
+          </view>
+        </view>
+
+        <view
+          wx:if="{{!receiveOnly && difficulty === 'immersive'}}"
+          class="chart-toggle"
+          bindtap="onToggleMorseChart"
+        >
+          {{showMorseChart ? '收起电码表' : '📖 电码表'}}
+        </view>
+        <text wx:else class="wpm-label font-radio">
+          {{currentWpm}} WPM{{receiveOnly && replayCount > 0 ? (' · 重听 ' + replayCount + ' 次') : ''}}
+        </text>
+      </view>
+
+      <!-- Collapsible Morse Reference Chart -->
+      <view wx:if="{{!receiveOnly && difficulty === 'immersive' && showMorseChart}}" class="morse-grid">
+        <view wx:for="{{quickKeys}}" wx:key="char" class="morse-cell">
+          <text class="mc-char font-radio">{{item.char}}</text>
+          <text class="mc-code font-radio">{{item.morse}}</text>
+        </view>
+      </view>
+
+      <!-- Receive-Only Keypad (Mission 1) -->
+      <view wx:if="{{receiveOnly}}" class="rx-area">
+        <view class="rx-controls">
+          <button
+            class="btn-primary rx-play-btn"
+            hover-class="btn-primary-hover"
+            bindtap="onPlayIncoming"
+          >
+            {{isPlayingIncoming ? '■ 停止播放' : (playCount > 0 ? '▶ 重听敌台来报' : '▶ 播放敌台来报')}}
+          </button>
+          <view wx:if="{{difficulty === 'immersive'}}" class="rx-pulse">
+            <view class="pulse-dot {{rxPulseActive ? 'lit' : ''}}" />
+            <text>{{rxPulseLabel}}</text>
+          </view>
+        </view>
+
+        <input
+          class="rx-input font-radio"
+          value="{{rxInput}}"
+          placeholder="点击下方按键或直接输入 {{targetText.length}} 位字符"
+          bindinput="onRxInputChange"
+        />
+
+        <view class="rx-keypad">
+          <view
+            wx:for="{{quickKeys}}"
+            wx:key="char"
+            class="qk-btn {{decodedText.length >= targetText.length ? 'disabled' : ''}}"
+            data-ch="{{item.char}}"
+            bindtap="onTapQuickKey"
+          >
+            <text class="qk-char font-radio">{{item.char}}</text>
+            <text wx:if="{{difficulty === 'immersive'}}" class="qk-morse font-radio">
+              {{item.morse}}
+            </text>
+          </view>
+        </view>
+      </view>
+
+      <!-- Transmit Straight Key Area (Missions 2-4 & Free Practice) -->
+      <view wx:else class="tx-area">
+        <view class="tx-guide">
+          <view class="tx-guide-head">
+            <text class="tx-bold">短按 · 点　长按 − 划</text>
+            <text class="tx-sub">
+              {{difficulty === 'immersive' && speedPreset === 'novice' ? '新手档拍对自动换字' : ('松开停顿 ' + charGapMs + ' ms 换字')}}
+            </text>
+          </view>
+          <view class="press-meter">
+            <view class="press-fill {{isDashZone ? 'dash' : ''}}" style="width: {{pressBarPct}}%;" />
+            <view class="press-threshold" style="left: {{thresholdPct}}%;" />
+          </view>
+          <view class="press-labels font-radio">
+            <text>点</text>
+            <text>阈值 {{dashThresholdMs}} ms</text>
+            <text>划</text>
+          </view>
+        </view>
+
+        <view
+          class="straight-key {{isKeyDown ? 'pressed' : ''}} {{keyDisabled ? 'disabled' : ''}}"
+          catchtouchstart="onKeyTouchStart"
+          catchtouchend="onKeyTouchEnd"
+          catchtouchcancel="onKeyTouchEnd"
+        >
+          <text class="key-main font-history">
+            {{isKeyDown ? (isDashZone ? '长划 −' : '短点 ·') : '按住直键拍发'}}
+          </text>
+          <text class="key-hint">支持连续点划 · 松键自动译码</text>
+        </view>
+
+        <view wx:if="{{keyDisabled && keyDisabledReason}}" class="disabled-reason">
+          {{keyDisabledReason}}
+        </view>
+      </view>
+
+      <!-- Submit & Restart Row -->
+      <view class="action-footer">
+        <button class="btn-outline foot-sm" bindtap="onRestartTap">重新开始</button>
+        <button
+          class="btn-primary foot-lg {{canSubmit ? '' : 'btn-disabled'}}"
+          disabled="{{!canSubmit}}"
+          bindtap="onSubmitTap"
+        >
+          {{mission ? '提交电文验收' : '生成教官评估'}}
+        </button>
+      </view>
+    </view>
+
+    <!-- Collapsible Audio Knobs Card -->
+    <view class="audio-card card">
+      <view class="audio-head" bindtap="onToggleAudioPanel">
+        <text class="audio-title">电台音频旋钮（音调 {{pitchHz}}Hz · 底噪 {{noisePct}}%）</text>
+        <text class="audio-arrow">{{showAudioPanel ? '▲' : '▼'}}</text>
+      </view>
+      <view wx:if="{{showAudioPanel}}" class="audio-body">
+        <view class="tune-row">
+          <text class="tune-label">CW 音调频率</text>
+          <text class="tune-val font-radio">{{pitchHz}} Hz</text>
+        </view>
+        <slider
+          min="500"
+          max="900"
+          step="10"
+          value="{{pitchHz}}"
+          activeColor="#ac271c"
+          block-size="18"
+          bindchanging="onPitchChange"
+          bindchange="onPitchChange"
+        />
+
+        <view class="tune-row">
+          <text class="tune-label">短波静电底噪</text>
+          <text class="tune-val font-radio">{{noisePct}}%</text>
+        </view>
+        <slider
+          min="0"
+          max="60"
+          step="2"
+          value="{{noisePct}}"
+          activeColor="#ac271c"
+          block-size="18"
+          bindchanging="onNoiseChange"
+          bindchange="onNoiseChange"
+        />
+
+        <view class="tune-row">
+          <text class="tune-label">耳机主音量</text>
+          <text class="tune-val font-radio">{{volume}}%</text>
+        </view>
+        <slider
+          min="0"
+          max="100"
+          step="2"
+          value="{{volume}}"
+          activeColor="#ac271c"
+          block-size="18"
+          bindchanging="onVolumeChange"
+          bindchange="onVolumeChange"
+        />
+      </view>
+    </view>
+  </view>
+
+  <!-- AI Coach & Historian Drawer -->
+  <coach-drawer
+    open="{{drawerOpen}}"
+    tab="{{drawerTab}}"
+    activeMission="{{mission}}"
+    allDocs="{{allDocs}}"
+    latestDiagnosis="{{latestDiagnosis}}"
+    latestTelemetry="{{latestTelemetry}}"
+    bind:close="onCloseDrawer"
+    bind:changetab="onChangeDrawerTab"
+    bind:opendoc="onOpenDocEvent"
+    bind:launchdrill="onLaunchDrill"
+  />
+
+  <!-- Historical Doc Citation Modal -->
+  <doc-modal
+    open="{{docModalOpen}}"
+    doc="{{modalDoc}}"
+    bind:close="onCloseDocModal"
+    bind:jump="onJumpDocToArchive"
+  />
+
+  <!-- Mission Result & Telemetry Diagnosis Modal -->
+  <result-modal
+    open="{{resultOpen}}"
+    victory="{{resultVictory}}"
+    failReason="{{resultFailReason}}"
+    mission="{{mission}}"
+    hasNextMission="{{hasNextMission}}"
+    diagnosis="{{resultDiagnosis}}"
+    telemetry="{{resultTelemetry}}"
+    unlockedDocs="{{unlockedMissionDocs}}"
+    bind:close="onCloseResult"
+    bind:retry="onRetryResult"
+    bind:nextmission="onNextMissionResult"
+    bind:askhistorian="onAskHistorianFromResult"
+    bind:launchdrill="onLaunchDrill"
+    bind:opendoc="onOpenDocEvent"
+  />
+</view>

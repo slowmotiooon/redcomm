@@ -1,0 +1,87 @@
+<scroll-view
+  scroll-y
+  class="archive-page"
+  scroll-into-view="{{scrollIntoId}}"
+  scroll-with-animation
+>
+  <view class="archive-inner">
+    <view class="kicker">1919 — 1949 · 红色档案</view>
+    <view class="shelf-head">
+      <view class="shelf-title font-history">红色通信史料馆</view>
+      <view class="shelf-stat">
+        馆藏 {{totalDocs}} 篇 · 通关点亮 {{unlockedCount}} / {{linkedTotal}} 篇
+      </view>
+    </view>
+
+    <!-- Search Box -->
+    <view class="search-box card">
+      <text class="search-icon">⌕</text>
+      <input
+        class="search-input"
+        value="{{query}}"
+        placeholder="搜索史料、人物、地名或呼号"
+        bindinput="onQueryInput"
+      />
+      <text wx:if="{{query}}" class="clear-btn" bindtap="onClearQuery">✕</text>
+    </view>
+
+    <!-- Category Filter Pills -->
+    <scroll-view scroll-x class="cat-scroll" enable-flex>
+      <view class="cat-list">
+        <view
+          wx:for="{{categories}}"
+          wx:key="*this"
+          class="cat-pill {{activeCategory === item ? 'active' : ''}}"
+          data-cat="{{item}}"
+          bindtap="onSelectCategory"
+        >
+          {{item}}
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- Empty Tip -->
+    <view wx:if="{{filteredDocs.length === 0}}" class="empty-tip">
+      没有匹配的史料，请更换关键词或分类。
+    </view>
+
+    <!-- Doc Cards -->
+    <view class="doc-list">
+      <view
+        wx:for="{{filteredDocs}}"
+        wx:key="doc_id"
+        id="doc-{{item.doc_id}}"
+        class="doc-card card {{item.highlighted ? 'marked' : ''}}"
+        data-docid="{{item.doc_id}}"
+        bindtap="onTapDoc"
+      >
+        <view class="doc-top">
+          <text class="doc-period">{{item.period}} · {{item.category}}</text>
+          <text wx:if="{{item.unlocked}}" class="doc-lit">✓ 已点亮</text>
+        </view>
+
+        <view class="doc-title font-history">{{item.title}}</view>
+        <view class="doc-content">{{item.content}}</view>
+        <view class="doc-keywords">{{item.keywordsText}}</view>
+
+        <view class="doc-footer">
+          <text class="doc-source">来源：{{item.source}}</text>
+          <view wx:if="{{item.missionButtons.length}}" class="mission-links">
+            <button
+              wx:for="{{item.missionButtons}}"
+              wx:for-item="mb"
+              wx:key="id"
+              class="btn-outline mission-btn"
+              data-id="{{mb.id}}"
+              catchtap="onStartMission"
+            >
+              体验「{{mb.title}}」
+            </button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="credit-footer">1919 — 1949 ★ 致敬红色通信先辈</view>
+  </view>
+</scroll-view>

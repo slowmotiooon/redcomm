@@ -1,0 +1,117 @@
+<view wx:if="{{open}}" class="result-mask" catchtap="onClose">
+  <view class="result-card card" catchtap="noop">
+    <!-- Top Banner -->
+    <view class="result-head">
+      <view class="head-left">
+        <text class="head-icon">{{victory ? '★' : '✕'}}</text>
+        <view>
+          <view class="head-title font-history">
+            {{victory ? (mission ? '任务完成' : '报务实训评估战报') : '本次未通关'}}
+          </view>
+          <view class="head-sub">
+            {{mission ? ('第 ' + mission.order + ' 关 · ' + mission.title) : '自由发报实训'}}
+            {{!victory && failReason ? (' — ' + failReason) : ''}}
+          </view>
+        </view>
+      </view>
+      <view class="close-btn" bindtap="onClose">✕</view>
+    </view>
+
+    <!-- Scrollable Body -->
+    <scroll-view scroll-y class="result-body">
+      <view wx:if="{{!diagnosis}}" class="loading-tip">正在整理教官点评…</view>
+
+      <view wx:if="{{diagnosis}}" class="score-strip">
+        <view class="score-circle">
+          <text class="score-val font-radio">{{diagnosis.score}}</text>
+          <text class="score-unit font-radio">/ 100</text>
+        </view>
+        <view class="score-meta">
+          <text class="meta-label">评定称号</text>
+          <text class="meta-badge font-history">{{diagnosis.badge}}</text>
+          <text class="meta-source">
+            {{diagnosis.source === 'llm' ? 'AI 教官实时诊断' : '本地智能评估'}}
+          </text>
+        </view>
+      </view>
+
+      <view wx:if="{{telemetry}}" class="metrics-grid">
+        <view class="metric-box">
+          <text class="m-label">电文准确率</text>
+          <text class="m-val font-radio">{{accuracyPct}}%</text>
+          <text class="m-sub font-radio">
+            {{telemetry.decodedText || '—'}} / {{telemetry.targetText || '—'}}
+          </text>
+        </view>
+        <view class="metric-box">
+          <text class="m-label">{{telemetry.mode === 'receive_only' ? '抄收用时' : '发报速率'}}</text>
+          <text class="m-val font-radio">
+            {{telemetry.mode === 'receive_only' ? (durationText + 's') : (telemetry.wpm > 0 ? (telemetry.wpm + ' WPM') : '—')}}
+          </text>
+          <text class="m-sub">{{extraMetricText}}</text>
+        </view>
+        <view wx:if="{{telemetry.mode !== 'receive_only'}}" class="metric-box">
+          <text class="m-label">点 / 划均长</text>
+          <text class="m-val-sm font-radio">{{dotMsText}} / {{dashMsText}}</text>
+          <text class="m-sub">标准 1T : 3T</text>
+        </view>
+        <view wx:if="{{telemetry.mode !== 'receive_only'}}" class="metric-box">
+          <text class="m-label">划点比</text>
+          <text class="m-val font-radio">{{ratioText}}</text>
+          <text class="m-sub">用时 {{durationText}}s</text>
+        </view>
+      </view>
+
+      <view wx:if="{{diagnosis && diagnosis.diagnosis.length}}" class="block">
+        <view class="block-title">教官诊断意见</view>
+        <view wx:for="{{diagnosis.diagnosis}}" wx:key="index" class="diag-line">• {{item}}</view>
+      </view>
+
+      <view wx:if="{{diagnosis && diagnosis.drills.length}}" class="block">
+        <view class="block-title">专项巩固训练</view>
+        <view wx:for="{{diagnosis.drills}}" wx:key="index" class="drill-row">
+          <view class="drill-text">
+            <text class="drill-word font-radio">{{item.word}}</text>
+            <text class="drill-desc">{{item.reason}}</text>
+          </view>
+          <button class="btn-outline mini-btn" data-word="{{item.word}}" bindtap="onLaunchDrill">
+            专项练
+          </button>
+        </view>
+      </view>
+
+      <view wx:if="{{diagnosis && diagnosis.historyComment}}" class="history-quote">
+        {{diagnosis.historyComment}}
+      </view>
+
+      <view wx:if="{{victory && unlockedDocs && unlockedDocs.length}}" class="block">
+        <view class="block-title">已点亮本关关联史料</view>
+        <view class="doc-list">
+          <view
+            wx:for="{{unlockedDocs}}"
+            wx:key="doc_id"
+            class="doc-chip"
+            data-docid="{{item.doc_id}}"
+            bindtap="onOpenDoc"
+          >
+            <text class="doc-chip-title">{{item.title}}</text>
+            <text class="doc-chip-period">{{item.period}}</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- Footer Actions -->
+    <view class="result-foot">
+      <button class="btn-outline foot-btn" bindtap="onRetry">重练本关</button>
+      <button class="btn-outline foot-btn" bindtap="onAskHistorian">问史料官</button>
+      <button
+        wx:if="{{victory && hasNextMission}}"
+        class="btn-primary foot-btn"
+        bindtap="onNextMission"
+      >
+        下一关 →
+      </button>
+    </view>
+  </view>
+</view>

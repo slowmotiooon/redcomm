@@ -1,0 +1,190 @@
+<view wx:if="{{open}}" class="drawer-mask" catchtap="onClose">
+  <view class="drawer-panel" catchtap="noop">
+    <!-- Top Header -->
+    <view class="drawer-head">
+      <view>
+        <view class="drawer-title font-history">AI 通信教官 · 红色史料官</view>
+        <view class="drawer-sub">
+          {{activeMission ? ('当前关卡 · ' + activeMission.title + '（' + activeMission.date + '）') : '全时期红色通信史料库检索'}}
+        </view>
+      </view>
+      <view class="close-btn" bindtap="onClose">✕</view>
+    </view>
+
+    <!-- Tabs -->
+    <view class="tab-bar">
+      <view
+        class="tab-item {{tab === 'coach' ? 'active' : ''}}"
+        data-tab="coach"
+        bindtap="onSwitchTab"
+      >
+        报务教官诊断
+      </view>
+      <view
+        class="tab-item {{tab === 'historian' ? 'active' : ''}}"
+        data-tab="historian"
+        bindtap="onSwitchTab"
+      >
+        红色史料问答
+      </view>
+    </view>
+
+    <!-- Tab 1: AI Coach -->
+    <scroll-view wx:if="{{tab === 'coach'}}" scroll-y class="drawer-scroll">
+      <view wx:if="{{!latestDiagnosis}}" class="empty-box">
+        <view class="empty-title font-history">尚无本次实训战报</view>
+        <view class="empty-desc">
+          完成任意历史关卡或自由发报后，教官将根据你的准确率、点划比、WPM 与关卡专属指标给出量化诊断与专项训练词组。
+        </view>
+      </view>
+
+      <view wx:else class="coach-wrap">
+        <view class="score-card">
+          <view class="score-ring">
+            <text class="score-num font-radio">{{latestDiagnosis.score}}</text>
+            <text class="score-max font-radio">/ 100</text>
+          </view>
+          <view class="score-info">
+            <text class="score-label">评定称号</text>
+            <text class="score-badge font-history">{{latestDiagnosis.badge}}</text>
+            <text class="source-pill">
+              {{latestDiagnosis.source === 'llm' ? 'AI 教官实时诊断' : '本地智能评估'}}
+            </text>
+          </view>
+        </view>
+
+        <view wx:if="{{latestTelemetry}}" class="metrics-grid">
+          <view class="metric-item">
+            <text class="metric-label">准确率</text>
+            <text class="metric-val font-radio">{{accuracyPct}}%</text>
+          </view>
+          <view class="metric-item">
+            <text class="metric-label">用时</text>
+            <text class="metric-val font-radio">{{durationText}}s</text>
+          </view>
+          <view class="metric-item">
+            <text class="metric-label">划点比</text>
+            <text class="metric-val font-radio">{{ratioText}}</text>
+          </view>
+        </view>
+
+        <view class="section-block">
+          <view class="section-title">教官诊断</view>
+          <view wx:for="{{latestDiagnosis.diagnosis}}" wx:key="index" class="diag-item">
+            • {{item}}
+          </view>
+        </view>
+
+        <view wx:if="{{latestDiagnosis.drills && latestDiagnosis.drills.length}}" class="section-block">
+          <view class="section-title">专项复训词组</view>
+          <view wx:for="{{latestDiagnosis.drills}}" wx:key="index" class="drill-card">
+            <view class="drill-info">
+              <text class="drill-word font-radio">{{item.word}}</text>
+              <text class="drill-reason">{{item.reason}}</text>
+            </view>
+            <button
+              class="btn-primary drill-btn"
+              data-word="{{item.word}}"
+              bindtap="onLaunchDrill"
+            >
+              去练
+            </button>
+          </view>
+        </view>
+
+        <view class="history-comment">
+          {{latestDiagnosis.historyComment}}
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- Tab 2: Historian Q&A -->
+    <view wx:else class="chat-container">
+      <scroll-view
+        scroll-y
+        class="chat-scroll"
+        scroll-into-view="{{scrollTargetId}}"
+        scroll-with-animation
+      >
+        <view wx:if="{{messages.length === 0}}" class="welcome-box">
+          <view class="welcome-title font-history">防幻觉红色史料问答</view>
+          <view class="welcome-desc">
+            基于内置 25 篇 1919—1949 核验史料作答，超纲问题自动触发拒答护栏。可点击下方推荐问题直接提问：
+          </view>
+          <view class="suggestion-list">
+            <view
+              wx:for="{{suggestions}}"
+              wx:key="*this"
+              class="suggestion-chip"
+              data-q="{{item}}"
+              bindtap="onTapSuggestion"
+            >
+              {{item}}
+            </view>
+          </view>
+        </view>
+
+        <view wx:for="{{messages}}" wx:key="index" id="msg-{{index}}" class="msg-row {{item.role}}">
+          <view class="msg-bubble">
+            <view wx:if="{{item.role === 'user'}}">{{item.content}}</view>
+            <view wx:else>
+              <view wx:if="{{item.citations && item.citations.length}}" class="citation-bar">
+                <text class="citation-label">参考史料：</text>
+                <view
+                  wx:for="{{item.citations}}"
+                  wx:for-item="doc"
+                  wx:key="doc_id"
+                  class="citation-pill"
+                  data-docid="{{doc.doc_id}}"
+                  bindtap="onOpenDoc"
+                >
+                  {{doc.title}}
+                </view>
+              </view>
+
+              <view class="msg-rich">
+                <block wx:if="{{item.segments && item.segments.length}}">
+                  <block wx:for="{{item.segments}}" wx:for-item="seg" wx:key="index">
+                    <text wx:if="{{seg.type === 'text'}}">{{seg.text}}</text>
+                    <text wx:elif="{{seg.type === 'bold'}}" class="seg-bold">{{seg.text}}</text>
+                    <text
+                      wx:elif="{{seg.type === 'doc'}}"
+                      class="seg-doc font-radio"
+                      data-docid="{{seg.docId}}"
+                      bindtap="onOpenDoc"
+                    >
+                      [{{seg.text}}]
+                    </text>
+                  </block>
+                </block>
+                <text wx:elif="{{streaming && index === messages.length - 1}}" class="thinking">
+                  正在检索史料…
+                </text>
+                <text wx:else>{{item.content}}</text>
+              </view>
+
+              <view wx:if="{{item.source}}" class="msg-source">
+                {{item.source === 'llm' ? 'RAG 大模型流式回答' : '内置史料库本地检索'}}
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="chat-input-bar">
+        <input
+          class="chat-input"
+          value="{{input}}"
+          placeholder="输入红色通信历史问题…"
+          confirm-type="send"
+          bindinput="onInput"
+          bindconfirm="onSend"
+        />
+        <button wx:if="{{streaming}}" class="btn-outline send-btn" bindtap="stopStreaming">
+          停止
+        </button>
+        <button wx:else class="btn-primary send-btn" bindtap="onSend">提问</button>
+      </view>
+    </view>
+  </view>
+</view>

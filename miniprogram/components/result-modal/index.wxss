@@ -1,0 +1,291 @@
+.result-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 880;
+  background-color: rgba(25, 20, 14, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx;
+}
+
+.result-card {
+  width: 100%;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 26rpx;
+  background-color: #f4e8d5;
+  border-bottom: 3rpx solid #ac271c;
+}
+
+.head-left {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  flex: 1;
+}
+
+.head-icon {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  background-color: #ac271c;
+  color: #fff9ed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.head-title {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #29251e;
+}
+
+.head-sub {
+  font-size: 22rpx;
+  color: #655645;
+  margin-top: 2rpx;
+}
+
+.close-btn {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 10rpx;
+  border: 2rpx solid #d5c8b0;
+  background-color: #fffaf0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #655645;
+}
+
+.result-body {
+  flex: 1;
+  padding: 24rpx;
+  max-height: 62vh;
+}
+
+.loading-tip {
+  text-align: center;
+  color: #ac271c;
+  padding: 24rpx 0;
+  font-size: 26rpx;
+}
+
+.score-strip {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 14rpx;
+  background-color: #f8f3e8;
+  border: 2rpx solid #e4d8c3;
+  margin-bottom: 20rpx;
+}
+
+.score-circle {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  border: 6rpx solid #ac271c;
+  background-color: #fffaf0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.score-val {
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #ac271c;
+  line-height: 1;
+}
+
+.score-unit {
+  font-size: 18rpx;
+  color: #655645;
+}
+
+.score-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.meta-label {
+  font-size: 22rpx;
+  color: #655645;
+}
+
+.meta-badge {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #29251e;
+}
+
+.meta-source {
+  font-size: 20rpx;
+  color: #ac271c;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14rpx;
+  margin-bottom: 20rpx;
+}
+
+.metric-box {
+  padding: 16rpx;
+  border-radius: 12rpx;
+  background-color: #f8f3e8;
+  border: 2rpx solid #e4d8c3;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.m-label {
+  font-size: 20rpx;
+  color: #655645;
+}
+
+.m-val {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #ac271c;
+}
+
+.m-val-sm {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #29251e;
+}
+
+.m-sub {
+  font-size: 20rpx;
+  color: #715f4c;
+  word-break: break-all;
+}
+
+.block {
+  margin-bottom: 20rpx;
+}
+
+.block-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #29251e;
+  margin-bottom: 10rpx;
+}
+
+.diag-line {
+  font-size: 25rpx;
+  line-height: 1.7;
+  color: #463a2e;
+  margin-bottom: 6rpx;
+}
+
+.drill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background-color: #f8f3e8;
+  border: 2rpx solid #d5c8b0;
+  margin-bottom: 10rpx;
+}
+
+.drill-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.drill-word {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #ac271c;
+}
+
+.drill-desc {
+  font-size: 22rpx;
+  color: #655645;
+}
+
+.mini-btn {
+  padding: 10rpx 20rpx;
+  font-size: 22rpx;
+  flex-shrink: 0;
+}
+
+.history-quote {
+  padding: 18rpx 20rpx;
+  border-left: 6rpx solid #ac271c;
+  background-color: #f4e8d5;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.75;
+  color: #463a2e;
+  margin-bottom: 20rpx;
+}
+
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.doc-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 18rpx;
+  border-radius: 10rpx;
+  background-color: #f3e6cd;
+  border: 1rpx solid #ac271c;
+}
+
+.doc-chip-title {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #ac271c;
+}
+
+.doc-chip-period {
+  font-size: 20rpx;
+  color: #715f4c;
+}
+
+.result-foot {
+  display: flex;
+  gap: 14rpx;
+  padding: 18rpx 24rpx;
+  border-top: 2rpx solid #e4d8c3;
+  background-color: #fffaf0;
+}
+
+.foot-btn {
+  flex: 1;
+  padding: 16rpx 10rpx;
+  font-size: 25rpx;
+}
